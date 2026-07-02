@@ -1177,3 +1177,15 @@
       /* ---------- Language selectors (kept in sync) ---------- */
       var langDesktop = document.getElementById("langSelect");
       var langMobile = document.getElementById("langSelectMobile");
+      function syncLang(value) {
+        if (langDesktop) langDesktop.value = value;
+        if (langMobile) langMobile.value = value;
+        try { localStorage.setItem("lang", value); } catch (e) {}
+      }
+      try {
+        var savedLang = localStorage.getItem("lang");
+        if (savedLang) syncLang(savedLang);
+      } catch (e) {}
+      if (langDesktop) langDesktop.addEventListener("change", function () { syncLang(this.value); });
+      if (langMobile) langMobile.addEventListener("change", function () { syncLang(this.value); });
+
