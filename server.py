@@ -387,3 +387,23 @@ def api_thumb():
     )
 
 
+def vtt_to_text(path):
+    """Turn a WebVTT caption file into a clean, de-duplicated plain transcript."""
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        raw = fh.read().splitlines()
+    out = []
+    for ln in raw:
+        ln = ln.strip()
+        if not ln or "-->" in ln:
+            continue
+        if ln.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")) or ln.isdigit():
+            continue
+        ln = re.sub(r"<[^>]+>", "", ln)       # <00:00:01.000><c> inline tags
+        ln = re.sub(r"\{[^}]+\}", "", ln)
+        ln = html.unescape(ln).strip()         # &gt;&gt; → >>
+        if not ln or (out and out[-1] == ln):  # drop consecutive duplicate lines
+            continue
+        out.append(ln)
+    return "\n".join(out)
+
+
