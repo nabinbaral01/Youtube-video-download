@@ -1393,3 +1393,28 @@
         return frame;
       }
 
+      function pollProgress(jobId, label) {
+        fetch(API + "/api/progress/" + jobId)
+          .then(function (r) { return r.json(); })
+          .then(function (p) {
+            if (p.error && p.status !== "downloading") { /* unknown job */ }
+            updatePanel(label, p);
+            if (p.status === "finished" && p.ready) {
+              // trigger the browser's native download via hidden iframe
+              getDlFrame().src = API + "/api/file/" + jobId;
+              setDownloadButtonsDisabled(false);
+              showToast("Download ready: " + (p.filename || label));
+              return;
+            }
+            if (p.status === "error") {
+              panelError(p.error || "Download failed.");
+              setDownloadButtonsDisabled(false);
+              return;
+            }
+            pollTimer = setTimeout(function () { pollProgress(jobId, label); }, 600);
+          })
+          .catch(function () {
+            pollTimer = setTimeout(function () { pollProgress(jobId, label); }, 1200);
+          });
+      }
+
