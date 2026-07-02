@@ -1922,3 +1922,9 @@
       /* ---------- Form submit → resolve via backend ---------- */
       var downloadBtn = document.getElementById("downloadBtn");
 
+      function setLoading(on) {
+        downloadBtn.disabled = on;
+        downloadBtn.style.opacity = on ? "0.7" : "";
+        downloadBtn.style.cursor = on ? "wait" : "";
+      }
+
