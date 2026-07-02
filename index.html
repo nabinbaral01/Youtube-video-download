@@ -1152,3 +1152,10 @@
       // window.API_BASE to the Cloudflare tunnel so the page reaches your PC.
       var API = (window.API_BASE || "");
 
+      /* ---------- Theme ---------- */
+      var root = document.documentElement;
+      var themeToggle = document.getElementById("themeToggle");
+      var stored = null;
+      try { stored = localStorage.getItem("theme"); } catch (e) {}
+      if (stored) root.setAttribute("data-theme", stored);
+
