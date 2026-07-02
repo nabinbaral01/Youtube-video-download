@@ -1711,3 +1711,82 @@
           .catch(function (e) { showToast(e.message || "No transcript available"); });
       }
 
+      function renderTranscriptViewer(data) {
+        var old = document.getElementById("tvOverlay");
+        if (old) old.remove();
+
+        var segs = data.segments.map(function (s) {
+          var link = tsLink(s.t);
+          var time = link
+            ? '<a class="tv-time" href="' + link + '" target="_blank" rel="noopener">' + s.time + '</a>'
+            : '<span class="tv-time">' + s.time + '</span>';
+          return '<div class="tv-seg" data-orig="' + escapeHtml(s.text) + '">' + time +
+                 '<span class="tv-text">' + escapeHtml(s.text) + '</span></div>';
+        }).join("");
+
+        var langSel = (data.langs && data.langs.length > 1)
+          ? '<select id="tvLang" aria-label="Caption language">' +
+              data.langs.map(function (l) {
+                return '<option value="' + escapeHtml(l) + '"' + (l === data.lang ? " selected" : "") + '>' + escapeHtml(l) + '</option>';
+              }).join("") + '</select>'
+          : '';
+
+        var ov = document.createElement("div");
+        ov.id = "tvOverlay";
+        ov.className = "tv-overlay open";
+        ov.innerHTML =
+          '<div class="tv-modal" role="dialog" aria-modal="true" aria-label="Transcript">' +
+            '<div class="tv-top">' +
+              '<h3>' + escapeHtml(data.title || "Transcript") + '</h3>' +
+              '<button type="button" class="btn btn-primary" id="tvCopy">Copy transcript</button>' +
+              '<button type="button" class="tv-close" id="tvClose" aria-label="Close">✕</button>' +
+            '</div>' +
+            '<div class="tv-controls">' +
+              '<input type="text" id="tvSearch" placeholder="Search transcript…" autocomplete="off" />' + langSel +
+            '</div>' +
+            '<div class="tv-body">' + segs + '</div>' +
+            '<div class="tv-foot"><span>Word count: ' + data.word_count + '</span><span>Character count: ' + data.char_count + '</span></div>' +
+          '</div>';
+        document.body.appendChild(ov);
+
+        var fullText = data.segments.map(function (s) { return s.text; }).join("\n");
+
+        function close() { ov.remove(); document.removeEventListener("keydown", onEsc); }
+        function onEsc(e) { if (e.key === "Escape") close(); }
+        document.getElementById("tvClose").addEventListener("click", close);
+        ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
+        document.addEventListener("keydown", onEsc);
+
+        document.getElementById("tvCopy").addEventListener("click", function () {
+          var btn = this;
+          function done(ok) { btn.textContent = ok ? "Copied ✓" : "Copy failed"; setTimeout(function () { btn.textContent = "Copy transcript"; }, 1800); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(fullText).then(function () { done(true); }, function () { done(false); });
+          } else {
+            var ta = document.createElement("textarea"); ta.value = fullText; document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); done(true); } catch (e) { done(false); } ta.remove();
+          }
+        });
+
+        document.getElementById("tvSearch").addEventListener("input", function () {
+          var q = this.value.trim().toLowerCase();
+          ov.querySelectorAll(".tv-seg").forEach(function (seg) {
+            var orig = seg.getAttribute("data-orig");
+            var idx = orig.toLowerCase().indexOf(q);
+            var match = !q || idx >= 0;
+            seg.style.display = match ? "" : "none";
+            var textEl = seg.querySelector(".tv-text");
+            if (q && match) {
+              textEl.innerHTML = escapeHtml(orig.slice(0, idx)) + "<mark>" + escapeHtml(orig.slice(idx, idx + q.length)) + "</mark>" + escapeHtml(orig.slice(idx + q.length));
+            } else {
+              textEl.textContent = orig;
+            }
+          });
+        });
+
+        var langEl = document.getElementById("tvLang");
+        if (langEl) langEl.addEventListener("change", function () { openTranscriptViewer(this.value); });
+
+        document.getElementById("tvSearch").focus();
+      }
+
