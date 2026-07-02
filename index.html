@@ -1372,3 +1372,13 @@
         }
       }
 
+      function panelError(msg) {
+        var panel = document.getElementById("dlPanel");
+        if (panel) panel.classList.add("error");
+        var bar = document.getElementById("dlBar");
+        if (bar) { bar.classList.remove("indet"); bar.firstChild.style.width = "0"; }
+        var title = document.getElementById("dlTitle");
+        if (title) title.textContent = "Error: " + msg;
+        showToast("Download failed: " + msg);
+      }
+
