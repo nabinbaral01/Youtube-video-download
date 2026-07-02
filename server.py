@@ -664,3 +664,33 @@ def make_hooks(job_id):
     return progress_hook, pp_hook
 
 
+def build_download_opts(sel, outtmpl, job_id=None):
+    opts = base_ydl_opts()
+    opts["outtmpl"] = outtmpl
+    if job_id:
+        progress_hook, pp_hook = make_hooks(job_id)
+        opts["progress_hooks"] = [progress_hook]
+        opts["postprocessor_hooks"] = [pp_hook]
+
+    if sel == "mp3":
+        opts["format"] = "bestaudio/best"
+        opts["postprocessors"] = [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": "192",
+        }]
+    elif sel == "m4a":
+        opts["format"] = "bestaudio[ext=m4a]/bestaudio/best"
+        opts["postprocessors"] = [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "m4a",
+        }]
+    else:
+        # sel is an explicit yt-dlp format_id. Merge it with the best audio;
+        # fall back to the format alone if it is already progressive (has audio).
+        opts["format"] = "%s+bestaudio[ext=m4a]/%s+bestaudio/%s" % (sel, sel, sel)
+        opts["merge_output_format"] = "mp4"
+    return opts
+
+
+
