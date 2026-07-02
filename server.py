@@ -714,3 +714,16 @@ def trim_file(src, start, end):
     return None
 
 
+def video_codec(path):
+    """Return the video stream's codec name (lowercase), or '' if unknown."""
+    try:
+        r = subprocess.run(
+            [FFPROBE_EXE, "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=codec_name", "-of", "default=nw=1:nokey=1", path],
+            capture_output=True, text=True, timeout=60,
+        )
+        return r.stdout.strip().lower()
+    except Exception:
+        return ""
+
+
