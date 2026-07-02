@@ -1310,3 +1310,11 @@
         return m + ":" + (ss < 10 ? "0" : "") + ss;
       }
 
+      function setDownloadButtonsDisabled(on) {
+        results.querySelectorAll("button[data-sel]").forEach(function (b) {
+          b.disabled = on;
+          b.style.opacity = on ? "0.55" : "";
+          b.style.cursor = on ? "not-allowed" : "";
+        });
+      }
+
