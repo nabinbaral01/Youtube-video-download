@@ -1697,3 +1697,9 @@
       }
 
       /* ---------- Transcript viewer ---------- */
+      function tsLink(t) {
+        if (!/youtu\.?be/.test(currentUrl)) return null;
+        var sep = currentUrl.indexOf("?") >= 0 ? "&" : "?";
+        return currentUrl + sep + "t=" + Math.floor(t) + "s";
+      }
+
