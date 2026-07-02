@@ -60,3 +60,39 @@
       padding: 0 20px;
     }
 
+    /* ---------- Buttons ---------- */
+    .btn {
+      font: inherit;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 12px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background var(--transition), transform var(--transition), border-color var(--transition), color var(--transition);
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      background: var(--bg-elev-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:focus-visible,
+    .icon-btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    .faq-q:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
