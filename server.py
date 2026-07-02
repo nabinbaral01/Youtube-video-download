@@ -528,3 +528,98 @@ def _fmt_ts(sec):
     return ("%d:%02d:%02d" % (h, m, s)) if h else ("%d:%02d" % (m, s))
 
 
+@app.route("/api/transcript_json")
+def api_transcript_json():
+    """Return the transcript as timestamped segments for the on-page viewer."""
+    url = (request.args.get("url") or "").strip()
+    want = (request.args.get("lang") or "").strip()
+    if not url:
+        return jsonify({"error": "No URL provided."}), 400
+
+    try:
+        with yt_dlp.YoutubeDL(base_ydl_opts()) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": "Couldn't resolve that link: " + str(e).splitlines()[-1][:160]}), 502
+
+    available = caption_langs(info)
+    if not available:
+        return jsonify({"error": "No transcript or captions available for this video."}), 404
+    lang = choose_lang(available, want)
+
+    tmpdir = tempfile.mkdtemp(prefix="subj_")
+
+    @after_this_request
+    def _cleanup(response):
+        threading.Timer(20.0, lambda: shutil.rmtree(tmpdir, ignore_errors=True)).start()
+        return response
+
+    opts = base_ydl_opts()
+    opts.update({
+        "skip_download": True,
+        "writesubtitles": True,
+        "writeautomaticsub": True,
+        "subtitleslangs": [lang],
+        "subtitlesformat": "json3/vtt/best",
+        "outtmpl": os.path.join(tmpdir, "%(id)s.%(ext)s"),
+    })
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            ydl.download([url])
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": "Couldn't fetch captions: " + str(e).splitlines()[-1][:160]}), 502
+
+    raw = []  # (start_seconds, text)
+    j3 = glob.glob(os.path.join(tmpdir, "*.json3")) + glob.glob(os.path.join(tmpdir, "*.json"))
+    if j3:
+        try:
+            data = json.loads(open(j3[0], encoding="utf-8", errors="ignore").read())
+            for ev in data.get("events", []):
+                segs = ev.get("segs")
+                if not segs:
+                    continue
+                text = re.sub(r"\s+", " ", "".join(s.get("utf8", "") for s in segs)).strip()
+                if not text or (raw and raw[-1][1] == text):
+                    continue
+                raw.append(((ev.get("tStartMs") or 0) / 1000.0, text))
+        except Exception:
+            raw = []
+    if not raw:  # fallback: parse a VTT
+        vtts = glob.glob(os.path.join(tmpdir, "*.vtt"))
+        if vtts:
+            start = None
+            for ln in open(vtts[0], encoding="utf-8", errors="ignore").read().splitlines():
+                if "-->" in ln:
+                    ts = ln.split("-->")[0].strip().split(".")[0]
+                    parts = [int(p) for p in ts.split(":")]
+                    while len(parts) < 3:
+                        parts.insert(0, 0)
+                    start = parts[0] * 3600 + parts[1] * 60 + parts[2]
+                elif ln.strip() and not ln.startswith(("WEBVTT", "Kind:", "Language:", "NOTE")):
+                    txt = html.unescape(re.sub(r"<[^>]+>", "", ln)).strip()
+                    if txt and start is not None and not (raw and raw[-1][1] == txt):
+                        raw.append((start, txt))
+
+    if not raw:
+        return jsonify({"error": "Captions could not be parsed."}), 502
+
+    # group lines into readable ~14s blocks
+    segments, cur = [], None
+    for t, text in raw:
+        if cur is None or t - cur["t"] >= 14:
+            cur = {"t": t, "time": _fmt_ts(t), "text": text}
+            segments.append(cur)
+        else:
+            cur["text"] += " " + text
+
+    full = "\n".join(s["text"] for s in segments)
+    return jsonify({
+        "title": info.get("title") or "",
+        "lang": lang,
+        "langs": sorted(available.keys()),
+        "segments": segments,
+        "word_count": len(full.split()),
+        "char_count": len(full),
+    })
+
+
