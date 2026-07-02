@@ -1418,3 +1418,17 @@
           });
       }
 
+      function parseTimeJS(s) {
+        s = (s || "").trim();
+        if (!s) return null;
+        var parts = s.split(":");
+        for (var i = 0; i < parts.length; i++) {
+          if (!/^\d+(\.\d+)?$/.test(parts[i])) return null;
+        }
+        var sec = 0;
+        parts.forEach(function (p) { sec = sec * 60 + parseFloat(p); });
+        return sec;
+      }
+
+      var appliedTrim = null;  // {start, end} once the user clicks Apply
+
