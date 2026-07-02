@@ -1,0 +1,9 @@
+# Only the static frontend (index.html + config.js) goes to Vercel.
+# The Python backend runs on your own machine behind the tunnel.
+server.py
+requirements.txt
+*.py
+__pycache__/
+dl_*/
+sub_*/
+.git/
