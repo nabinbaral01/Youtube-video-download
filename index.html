@@ -1303,3 +1303,10 @@
         while (n >= 1024 && i < 3) { n /= 1024; i++; }
         return n.toFixed(i ? 1 : 0) + " " + u[i];
       }
+      function fmtEta(s) {
+        if (s == null) return "";
+        s = Math.round(s);
+        var m = Math.floor(s / 60), ss = s % 60;
+        return m + ":" + (ss < 10 ? "0" : "") + ss;
+      }
+
