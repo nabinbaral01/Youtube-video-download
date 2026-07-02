@@ -1318,3 +1318,19 @@
         });
       }
 
+      function injectPanel(label) {
+        var host = results.querySelector(".video-meta") || results;
+        var old = document.getElementById("dlPanel");
+        if (old) old.remove();
+        var p = document.createElement("div");
+        p.id = "dlPanel";
+        p.className = "dl-panel";
+        p.innerHTML =
+          '<div class="dl-head"><span id="dlTitle">Preparing ' + escapeHtml(label) + '…</span>' +
+          '<span class="dl-pct" id="dlPct"></span></div>' +
+          '<div class="dl-bar indet" id="dlBar"><span></span></div>' +
+          '<div class="dl-meta"><span id="dlLeft"></span><span id="dlRight"></span></div>';
+        host.appendChild(p);
+        p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
