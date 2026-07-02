@@ -875,3 +875,21 @@ def lan_ip():
         return "127.0.0.1"
 
 
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8000"))
+    ip = lan_ip()
+    print("=" * 60)
+    print(" 4K Video Downloader — real backend")
+    print("  ffmpeg:", FFMPEG_DIR or "NOT FOUND (4K merge / MP3 will fail)")
+    print("  On this PC : http://127.0.0.1:%d" % port)
+    print("  On phones  : http://%s:%d   (same Wi-Fi/LAN)" % (ip, port))
+    print("=" * 60)
+    # Prefer waitress (production WSGI) when available — it faces the internet
+    # via the tunnel; fall back to Flask's dev server if it isn't installed.
+    try:
+        from waitress import serve
+        print("  server : waitress (production)")
+        serve(app, host="0.0.0.0", port=port, threads=8, channel_timeout=1800)
+    except ImportError:
+        print("  server : flask dev (install waitress for production)")
+        app.run(host="0.0.0.0", port=port, threaded=True)
