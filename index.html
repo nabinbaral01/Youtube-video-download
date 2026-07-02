@@ -1484,3 +1484,14 @@
       }
 
       // Push the current handle positions into the inputs + applied state.
+      function tsCommit(showOk) {
+        var sStr = fmtClock(tsStart), eStr = fmtClock(tsEnd);
+        var si = document.getElementById("trimStart"), ei = document.getElementById("trimEnd");
+        if (si) si.value = sStr;
+        if (ei) ei.value = eStr;
+        appliedTrim = { start: sStr, end: eStr };
+        if (showOk) {
+          setTrimStatus("ok", "✓ Selected " + sStr + "–" + eStr + "  (" + fmtClock(tsEnd - tsStart) + " clip) — now pick a format below.");
+        }
+      }
+
