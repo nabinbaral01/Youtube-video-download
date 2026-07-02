@@ -1204,3 +1204,22 @@
         });
       });
 
+      /* ---------- Paste button ---------- */
+      var urlInput = document.getElementById("urlInput");
+      var pasteBtn = document.getElementById("pasteBtn");
+      var urlError = document.getElementById("urlError");
+
+      pasteBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (text) {
+            urlInput.value = text.trim();
+            urlError.textContent = "";
+            urlInput.focus();
+          }).catch(function () {
+            urlError.textContent = "Couldn't read clipboard. Please paste manually (Ctrl/Cmd+V).";
+          });
+        } else {
+          urlError.textContent = "Clipboard access isn't supported in this browser. Please paste manually.";
+        }
+      });
+
