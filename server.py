@@ -422,3 +422,15 @@ def caption_langs(info):
     return av
 
 
+def choose_lang(av, want):
+    if want and want in av:
+        return want
+    for cand in ("en", "en-US", "en-GB", "en-orig"):
+        if cand in av:
+            return cand
+    for lg in av:
+        if lg.startswith("en"):
+            return lg
+    return sorted(av)[0] if av else None
+
+
