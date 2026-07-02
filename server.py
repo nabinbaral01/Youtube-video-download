@@ -412,3 +412,13 @@ def ascii_filename(name):
     return s or "transcript"
 
 
+def caption_langs(info):
+    """Map of available caption language code -> 'manual' | 'auto'."""
+    av = {}
+    for lg in (info.get("subtitles") or {}):
+        av[lg] = "manual"
+    for lg in (info.get("automatic_captions") or {}):
+        av.setdefault(lg, "auto")
+    return av
+
+
