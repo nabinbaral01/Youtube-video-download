@@ -1598,3 +1598,17 @@
         showToast("Saving image…");
       }
 
+      function thumbTile(url, label, name) {
+        return (
+          '<div class="thumb-tile">' +
+            '<div class="pic"><img loading="lazy" src="' + escapeHtml(url) + '" alt="' + escapeHtml(label) + '" /></div>' +
+            '<div class="row">' +
+              '<span title="' + escapeHtml(label) + '">' + escapeHtml(label) + '</span>' +
+              '<button type="button" class="btn btn-primary thumb-dl" data-url="' + escapeHtml(url) + '" data-name="' + escapeHtml(name) + '">' +
+                DL_ICON + 'Save' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
