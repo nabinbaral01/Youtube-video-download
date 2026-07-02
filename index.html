@@ -161,3 +161,56 @@
     }
     .hamburger { display: none; }
 
+    /* ---------- Hero ---------- */
+    .hero {
+      text-align: center;
+      padding: 72px 0 56px;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+      font-weight: 800;
+    }
+    .hero h1 .grad {
+      background: linear-gradient(90deg, var(--accent), #ff8a3d);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero .sub {
+      font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+      color: var(--text-dim);
+      margin: 0 auto 34px;
+      max-width: 560px;
+    }
+    .downloader {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      box-shadow: var(--shadow);
+    }
+    .input-row input {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 12px 14px;
+    }
+    .input-row input::placeholder { color: var(--text-dim); }
+    .download-btn-wrap { margin-top: 16px; }
+    .download-btn-wrap .btn-primary {
+      font-size: 1.1rem;
+      padding: 15px 40px;
+    }
+
