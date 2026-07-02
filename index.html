@@ -1928,3 +1928,47 @@
         downloadBtn.style.cursor = on ? "wait" : "";
       }
 
+      function renderLoading() {
+        results.innerHTML =
+          '<div class="video-card" style="grid-template-columns:1fr;text-align:center;">' +
+            '<p style="margin:8px 0;color:var(--text-dim);">Resolving video… fetching available formats.</p>' +
+          '</div>';
+      }
+
+      document.getElementById("downloadForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var value = urlInput.value.trim();
+        if (!isValidUrl(value)) {
+          urlError.textContent = "Please enter a valid video URL (starting with http:// or https://).";
+          urlInput.focus();
+          results.innerHTML = "";
+          return;
+        }
+        urlError.textContent = "";
+        currentUrl = value;
+        setLoading(true);
+        renderLoading();
+
+        fetch(API + "/api/info?url=" + encodeURIComponent(value))
+          .then(function (r) {
+            return r.json().then(function (body) {
+              if (!r.ok) throw new Error(body.error || ("Server error " + r.status));
+              return body;
+            });
+          })
+          .then(function (data) {
+            renderResults(data);
+          })
+          .catch(function (err) {
+            results.innerHTML = "";
+            urlError.textContent = err.message || "Could not resolve that link.";
+          })
+          .finally(function () {
+            setLoading(false);
+          });
+      });
+
+      urlInput.addEventListener("input", function () {
+        if (urlError.textContent) urlError.textContent = "";
+      });
+
