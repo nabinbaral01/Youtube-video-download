@@ -1224,3 +1224,13 @@
       });
 
       /* ---------- URL validation ---------- */
+      function isValidUrl(value) {
+        if (!value) return false;
+        try {
+          var u = new URL(value);
+          return u.protocol === "http:" || u.protocol === "https:";
+        } catch (e) {
+          return false;
+        }
+      }
+
