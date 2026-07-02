@@ -74,3 +74,12 @@ VIDEO_RUNGS = [
 ]
 
 
+def human_size(num):
+    if not num:
+        return ""
+    for unit in ["B", "KB", "MB", "GB"]:
+        if num < 1024 or unit == "GB":
+            return ("%.0f %s" if unit in ("B", "KB") else "%.1f %s") % (num, unit)
+        num /= 1024.0
+
+
