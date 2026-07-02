@@ -1686,3 +1686,13 @@
         loadAbThumbs(data);
       }
 
+      function applyFilter(kind) {
+        results.querySelectorAll(".chip").forEach(function (c) {
+          c.classList.toggle("active", c.getAttribute("data-filter") === kind);
+        });
+        results.querySelectorAll(".quality-row").forEach(function (row) {
+          var t = row.getAttribute("data-type");
+          row.style.display = (kind === "all" || kind === t) ? "" : "none";
+        });
+      }
+
