@@ -1440,3 +1440,15 @@
       }
 
       // User edited the Start/End fields → validate, move slider, commit.
+      function commitTimesFromInputs() {
+        var sRaw = (document.getElementById("trimStart").value || "").trim();
+        var eRaw = (document.getElementById("trimEnd").value || "").trim();
+        var s = parseTimeJS(sRaw), e = parseTimeJS(eRaw);
+        if (s === null || e === null) { setTrimStatus("err", "Use HH:MM:SS, e.g. 00:01:30."); return; }
+        if (e <= s) { setTrimStatus("err", "End must be after Start."); return; }
+        tsSetFromSeconds(s, e);  // clamp + move handles
+        tsCommit(true);          // normalise the fields + set applied range
+      }
+
+      // Returns null when the whole video is selected (download normally);
+      // otherwise the trim query for the chosen sub-range.
