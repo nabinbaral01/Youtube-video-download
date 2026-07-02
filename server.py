@@ -38,3 +38,39 @@ JOBS_LOCK = threading.Lock()
 # ffmpeg location (installed via winget; not on PATH in some shells).
 # We add it to PATH for this process and also pass it explicitly to yt-dlp.
 # --------------------------------------------------------------------------- #
+def _find_ffmpeg_dir():
+    # 1) already on PATH?
+    found = shutil.which("ffmpeg")
+    if found:
+        return os.path.dirname(found)
+    # 2) common winget install location
+    base = os.path.join(
+        os.environ.get("LOCALAPPDATA", ""),
+        "Microsoft", "WinGet", "Packages",
+    )
+    hits = glob.glob(os.path.join(base, "Gyan.FFmpeg*", "**", "ffmpeg.exe"), recursive=True)
+    if hits:
+        return os.path.dirname(hits[0])
+    return None
+
+
+FFMPEG_DIR = _find_ffmpeg_dir()
+if FFMPEG_DIR:
+    os.environ["PATH"] = FFMPEG_DIR + os.pathsep + os.environ.get("PATH", "")
+FFMPEG_EXE = os.path.join(FFMPEG_DIR, "ffmpeg.exe") if FFMPEG_DIR else "ffmpeg"
+FFPROBE_EXE = os.path.join(FFMPEG_DIR, "ffprobe.exe") if FFMPEG_DIR else "ffprobe"
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, static_folder=None)
+
+# Standard quality rungs we expose when the source actually offers them.
+VIDEO_RUNGS = [
+    (2160, "2160p", "4K Ultra HD"),
+    (1440, "1440p", "2K QHD"),
+    (1080, "1080p", "Full HD"),
+    (720,  "720p",  "HD"),
+    (480,  "480p",  "SD"),
+    (360,  "360p",  "Low"),
+]
+
+
