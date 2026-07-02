@@ -820,3 +820,22 @@ def api_start():
     return jsonify({"job_id": job_id})
 
 
+@app.route("/api/progress/<job_id>")
+def api_progress(job_id):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify({"error": "Unknown job."}), 404
+    return jsonify({
+        "status": job.get("status"),
+        "percent": job.get("percent", 0),
+        "phase": job.get("phase", ""),
+        "speed": job.get("speed", 0),
+        "eta": job.get("eta"),
+        "downloaded": job.get("downloaded", 0),
+        "total": job.get("total", 0),
+        "filename": job.get("filename"),
+        "error": job.get("error"),
+        "ready": job.get("status") == "finished" and bool(job.get("filepath")),
+    })
+
+
