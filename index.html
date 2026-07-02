@@ -1294,3 +1294,6 @@
       var currentUrl = "";
       var pollTimer = null;
 
+      function sanitizeName(s) {
+        return String(s).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "video";
+      }
