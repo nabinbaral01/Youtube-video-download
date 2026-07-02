@@ -192,3 +192,11 @@ def index():
     return send_file(os.path.join(HERE, "index.html"))
 
 
+@app.route("/config.js")
+def config_js():
+    # Served locally → same-origin API. On Vercel a static config.js (pointing at
+    # the tunnel) is served instead, so the same index.html works in both places.
+    return Response('window.API_BASE = "";\n', mimetype="application/javascript")
+
+
+@app.after_request
