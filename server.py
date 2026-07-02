@@ -750,3 +750,42 @@ def maybe_transcode_h264(job_id, src):
     return None
 
 
+def run_job(job_id, url, sel, start=None, end=None):
+    """Background worker: download + merge (+ optional trim), updating JOBS."""
+    tmpdir = tempfile.mkdtemp(prefix="dl_")
+    JOBS[job_id]["tmpdir"] = tmpdir
+    outtmpl = os.path.join(tmpdir, "%(title).80s.%(ext)s")
+    try:
+        with yt_dlp.YoutubeDL(build_download_opts(sel, outtmpl, job_id)) as ydl:
+            ydl.download([url])
+        files = [
+            f for f in glob.glob(os.path.join(tmpdir, "*"))
+            if os.path.isfile(f) and not f.endswith((".part", ".ytdl"))
+        ]
+        if not files:
+            JOBS[job_id].update(status="error", error="Produced no output file.")
+            return
+        produced = max(files, key=os.path.getsize)
+
+        # Trim locally after the full format is fetched (YouTube throttles partial
+        # range downloads, so a normal download + instant copy-cut is reliable).
+        if start is not None and end is not None and end > start:
+            JOBS[job_id].update(status="processing")
+            cut = trim_file(produced, start, end)
+            if cut:
+                produced = cut
+
+        # Ensure the result plays everywhere: transcode HEVC/H.265 (common on
+        # TikTok) to H.264. H.264/AV1/VP9 pass through untouched.
+        h264 = maybe_transcode_h264(job_id, produced)
+        if h264:
+            produced = h264
+
+        name = safe_name(os.path.splitext(os.path.basename(produced))[0]) + os.path.splitext(produced)[1]
+        JOBS[job_id].update(
+            status="finished", percent=100, filepath=produced, filename=name
+        )
+    except Exception as e:  # noqa: BLE001
+        JOBS[job_id].update(status="error", error=str(e).splitlines()[-1][:200])
+
+
