@@ -361,3 +361,29 @@ def api_abthumbs():
     return jsonify({"video_id": vid, "options": options})
 
 
+@app.route("/api/thumb")
+def api_thumb():
+    """Force-download an image (cross-origin) with an attachment filename."""
+    u = (request.args.get("url") or "").strip()
+    name = (request.args.get("name") or "thumbnail").strip()
+    if not is_safe_public_url(u):
+        return jsonify({"error": "Invalid image URL."}), 400
+    try:
+        req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            ctype = r.headers.get("Content-Type", "image/jpeg")
+            if not ctype.startswith("image/"):
+                return jsonify({"error": "Not an image."}), 400
+            data = r.read()
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": "Couldn't fetch image: " + str(e)[:120]}), 502
+
+    ext = ".png" if "png" in ctype else (".webp" if "webp" in ctype else ".jpg")
+    fname = safe_name(name) + ext
+    return Response(
+        data,
+        mimetype=ctype,
+        headers={"Content-Disposition": 'attachment; filename="%s"' % fname},
+    )
+
+
