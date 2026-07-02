@@ -175,3 +175,15 @@ def is_safe_public_url(url):
     return True
 
 
+def _probe_url(url):
+    """Return content-length if the URL exists (HTTP 200), else None."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=6) as r:
+            if r.status == 200:
+                return int(r.headers.get("Content-Length") or 0)
+    except Exception:
+        return None
+    return None
+
+
