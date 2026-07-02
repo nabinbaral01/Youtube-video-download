@@ -2010,3 +2010,15 @@
         faqList.appendChild(wrap);
       });
 
+      /* ---------- Platform chips ---------- */
+      document.querySelectorAll("#platforms .platform-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          document.querySelectorAll("#platforms .platform-chip").forEach(function (c) {
+            c.classList.remove("active");
+          });
+          chip.classList.add("active");
+          urlInput.placeholder = chip.getAttribute("data-hint");
+          urlInput.focus();
+        });
+      });
+
