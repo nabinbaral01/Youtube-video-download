@@ -789,3 +789,34 @@ def run_job(job_id, url, sel, start=None, end=None):
         JOBS[job_id].update(status="error", error=str(e).splitlines()[-1][:200])
 
 
+@app.route("/api/start")
+def api_start():
+    url = (request.args.get("url") or "").strip()
+    sel = (request.args.get("sel") or "").strip()
+    if not url or not sel:
+        return jsonify({"error": "Missing url or sel."}), 400
+    # mp3/m4a tokens, or a yt-dlp format_id (e.g. "401", "137", "hls-1080")
+    if not re.fullmatch(r"[A-Za-z0-9_.+\-]{1,40}", sel):
+        return jsonify({"error": "Invalid format selector."}), 400
+
+    # Optional trim/cut range.
+    start = end = None
+    raw_start = request.args.get("start")
+    raw_end = request.args.get("end")
+    if raw_start or raw_end:
+        start, end = parse_time(raw_start), parse_time(raw_end)
+        if start is None or end is None:
+            return jsonify({"error": "Trim times must look like 0:30 or 1:02:03."}), 400
+        if end <= start:
+            return jsonify({"error": "Trim end must be after the start time."}), 400
+
+    job_id = uuid.uuid4().hex
+    with JOBS_LOCK:
+        JOBS[job_id] = {
+            "status": "starting", "percent": 0, "phase": "",
+            "speed": 0, "eta": None, "downloaded": 0, "total": 0,
+        }
+    threading.Thread(target=run_job, args=(job_id, url, sel, start, end), daemon=True).start()
+    return jsonify({"job_id": job_id})
+
+
