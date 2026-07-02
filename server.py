@@ -694,3 +694,23 @@ def build_download_opts(sel, outtmpl, job_id=None):
 
 
 
+def trim_file(src, start, end):
+    """Cut [start, end] from a downloaded media file with a fast stream copy.
+
+    Returns the trimmed path on success, or None to fall back to the full file.
+    """
+    root, ext = os.path.splitext(src)
+    dst = root + " [cut]" + ext
+    cmd = [
+        FFMPEG_EXE, "-y", "-ss", str(start), "-to", str(end),
+        "-i", src, "-c", "copy", "-avoid_negative_ts", "make_zero", dst,
+    ]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=600)
+    except Exception:
+        return None
+    if r.returncode == 0 and os.path.isfile(dst) and os.path.getsize(dst) > 0:
+        return dst
+    return None
+
+
