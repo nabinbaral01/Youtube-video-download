@@ -1703,3 +1703,11 @@
         return currentUrl + sep + "t=" + Math.floor(t) + "s";
       }
 
+      function openTranscriptViewer(lang) {
+        showToast("Loading transcript…");
+        fetch(API + "/api/transcript_json?url=" + encodeURIComponent(currentUrl) + (lang ? "&lang=" + encodeURIComponent(lang) : ""))
+          .then(function (r) { return r.json().then(function (b) { if (!r.ok) throw new Error(b.error || "No transcript"); return b; }); })
+          .then(renderTranscriptViewer)
+          .catch(function (e) { showToast(e.message || "No transcript available"); });
+      }
+
