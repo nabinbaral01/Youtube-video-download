@@ -365,3 +365,37 @@
     .feature-card h3 { margin: 0 0 8px; font-size: 1.2rem; }
     .feature-card p { margin: 0; color: var(--text-dim); }
 
+    /* ---------- FAQ ---------- */
+    .faq { max-width: 760px; margin: 0 auto; }
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+      background: var(--bg-elev);
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      color: var(--text);
+      font: inherit;
+      font-weight: 600;
+      font-size: 1.05rem;
+      padding: 18px 20px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .faq-q .chev { transition: transform var(--transition); flex-shrink: 0; color: var(--text-dim); }
+    .faq-item[aria-expanded="true"] .chev { transform: rotate(180deg); color: var(--accent); }
+    .faq-a {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height var(--transition);
+    }
+    .faq-a-inner { padding: 0 20px 18px; color: var(--text-dim); }
+
