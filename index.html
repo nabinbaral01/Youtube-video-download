@@ -1972,3 +1972,41 @@
         if (urlError.textContent) urlError.textContent = "";
       });
 
+      /* ---------- FAQ ---------- */
+      var faqs = [
+        { q: "Is this really free?", a: "Yes. The tool is completely free to use with no signup, no subscription, and no hidden fees." },
+        { q: "Do I need to install any software?", a: "No. Everything runs in your browser. There's nothing to download or install, and it works on desktop and mobile." },
+        { q: "What video qualities can I download?", a: "You can choose from 4K (2160p), 2K (1440p), 1080p, 720p, and 480p video, as well as MP3 and M4A audio-only formats." },
+        { q: "Does it work on iPhone and Android?", a: "Yes. The site is fully responsive and touch-friendly, so you can download from any modern phone, tablet, or computer." },
+        { q: "Is it legal to download videos?", a: "Only download content you own or that is licensed for download. Saving copyrighted material without permission may break copyright law and the source platform's terms of service." }
+      ];
+
+      var faqList = document.getElementById("faqList");
+      faqs.forEach(function (item, i) {
+        var wrap = document.createElement("div");
+        wrap.className = "faq-item";
+        wrap.setAttribute("aria-expanded", "false");
+
+        var btnId = "faq-q-" + i;
+        var panelId = "faq-a-" + i;
+
+        wrap.innerHTML =
+          '<button class="faq-q" id="' + btnId + '" aria-expanded="false" aria-controls="' + panelId + '">' +
+            '<span>' + escapeHtml(item.q) + '</span>' +
+            '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+          '</button>' +
+          '<div class="faq-a" id="' + panelId + '" role="region" aria-labelledby="' + btnId + '">' +
+            '<div class="faq-a-inner">' + escapeHtml(item.a) + '</div>' +
+          '</div>';
+
+        var btn = wrap.querySelector(".faq-q");
+        var panel = wrap.querySelector(".faq-a");
+        btn.addEventListener("click", function () {
+          var isOpen = wrap.getAttribute("aria-expanded") === "true";
+          wrap.setAttribute("aria-expanded", String(!isOpen));
+          btn.setAttribute("aria-expanded", String(!isOpen));
+          panel.style.maxHeight = isOpen ? "0" : panel.scrollHeight + "px";
+        });
+        faqList.appendChild(wrap);
+      });
+
