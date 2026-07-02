@@ -323,3 +323,41 @@ def api_info():
     })
 
 
+@app.route("/api/abthumbs")
+def api_abthumbs():
+    """YouTube A/B-test thumbnail variants (the creator's 'Test & Compare' set).
+
+    Only the genuine designed variants are returned — maxres1/2/3 and the active
+    maxresdefault. The hq1/2/3 'frames' are auto-generated stills from the video
+    (effectively random) and are intentionally excluded.
+    """
+    url = (request.args.get("url") or "").strip()
+    vid = youtube_id(url)
+    if not vid:
+        return jsonify({"video_id": None, "options": []})
+
+    base = "https://i.ytimg.com/vi/%s/" % vid
+    # The creator's tested designs live at maxres1/2/3. maxresdefault is just the
+    # currently-active one (a re-encoded duplicate of the winner), so it's excluded.
+    files = ["maxres1.jpg", "maxres2.jpg", "maxres3.jpg"]
+    urls = [base + f for f in files]
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        sizes = list(ex.map(_probe_url, urls))
+
+    distinct, seen_sizes = [], set()
+    for fname, size in zip(files, sizes):
+        if size is None or size < 1024:     # missing / tiny placeholder
+            continue
+        if size in seen_sizes:              # same image served under two names
+            continue
+        seen_sizes.add(size)
+        distinct.append(base + fname)
+
+    # It's only an A/B test if the creator published more than one design.
+    options = []
+    if len(distinct) >= 2:
+        for i, u in enumerate(distinct, 1):
+            options.append({"url": u, "label": "Option %d" % i})
+    return jsonify({"video_id": vid, "options": options})
+
+
