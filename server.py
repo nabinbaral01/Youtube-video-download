@@ -122,3 +122,9 @@ def base_ydl_opts():
     return opts
 
 
+def youtube_id(url):
+    """Extract an 11-char YouTube video id from watch/shorts/youtu.be/embed URLs."""
+    m = re.search(r"(?:v=|/shorts/|youtu\.be/|/embed/|/v/)([A-Za-z0-9_-]{11})", url or "")
+    return m.group(1) if m else None
+
+
