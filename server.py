@@ -207,3 +207,119 @@ def add_cors(resp):
     return resp
 
 
+@app.route("/api/info")
+def api_info():
+    url = (request.args.get("url") or "").strip()
+    if not url:
+        return jsonify({"error": "No URL provided."}), 400
+
+    try:
+        with yt_dlp.YoutubeDL(base_ydl_opts()) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception as e:  # noqa: BLE001 - surface a clean message to the UI
+        return jsonify({"error": "Couldn't resolve that link: " + str(e).splitlines()[-1][:200]}), 502
+
+    if info.get("_type") == "playlist" and info.get("entries"):
+        info = next((e for e in info["entries"] if e), info)
+
+    formats = info.get("formats") or []
+
+    # Best audio-only filesize, for an MP3/M4A size estimate, and to top up the
+    # size of video-only streams (which need a separate audio track merged in).
+    audio_only = [
+        f for f in formats
+        if f.get("acodec") not in (None, "none") and f.get("vcodec") in (None, "none")
+    ]
+    best_audio_size = max(
+        (f.get("filesize") or f.get("filesize_approx") or 0 for f in audio_only),
+        default=0,
+    )
+
+    # Group video streams by their *quality rung* (e.g. 1080, 2160) using the
+    # platform's own label — NOT raw pixel height, which is wrong for ultrawide
+    # (3840x1920 = "2160p") or vertical/Shorts (1080x1920 = "1080p") videos.
+    def rung_of(f):
+        m = re.search(r"(\d{3,4})p", f.get("format_note") or "")
+        if m:
+            return int(m.group(1))
+        w, h = f.get("width") or 0, f.get("height") or 0
+        if w and h:
+            return round(w * 9 / 16) if w >= h else w  # landscape keys off width
+        return h or 0
+
+    by_rung = {}
+    for f in formats:
+        if f.get("vcodec") in (None, "none"):
+            continue
+        r = rung_of(f)
+        if r:
+            by_rung.setdefault(r, []).append(f)
+
+    def _vc(f):
+        return (f.get("vcodec") or "").lower()
+
+    def is_h264(f):
+        return _vc(f).startswith("avc") or "h264" in _vc(f)
+
+    def is_hevc(f):
+        return _vc(f).startswith(("hev", "hvc")) or "hevc" in _vc(f) or "h265" in _vc(f)
+
+    def pick_best(cands):
+        # Prefer H.264 (plays on every device/OS with no extra codec), then mp4
+        # container; actively avoid HEVC/H.265 (needs a paid codec on Windows).
+        # Only when no H.264 exists (e.g. YouTube 4K) do we fall back to AV1/VP9.
+        return sorted(cands, key=lambda f: (
+            is_h264(f),
+            f.get("ext") == "mp4",
+            not is_hevc(f),
+            f.get("tbr") or 0,
+        ))[-1]
+
+    options = []
+    for rung, label, note in VIDEO_RUNGS:
+        if rung not in by_rung:
+            continue
+        best = pick_best(by_rung[rung])
+        size = best.get("filesize") or best.get("filesize_approx") or 0
+        # video-only stream → add an audio track's size for a realistic estimate
+        if size and best.get("acodec") in (None, "none"):
+            size += best_audio_size
+        options.append({
+            "sel": str(best.get("format_id")),
+            "label": label,
+            "note": "MP4 · " + note,
+            "size": human_size(size),
+            "type": "video",
+            "k4": rung >= 2160,
+            "ext": "mp4",
+        })
+
+    # Always offer audio extractions if the source has audio.
+    if audio_only or any(f.get("acodec") not in (None, "none") for f in formats):
+        options.append({
+            "sel": "mp3", "label": "MP3", "note": "Audio · 192 kbps",
+            "size": human_size(best_audio_size), "type": "audio", "k4": False, "ext": "mp3",
+        })
+        options.append({
+            "sel": "m4a", "label": "M4A", "note": "Audio · best",
+            "size": human_size(best_audio_size), "type": "audio", "k4": False, "ext": "m4a",
+        })
+
+    if not options:
+        return jsonify({"error": "No downloadable formats found for that link."}), 422
+
+    thumbs = curate_thumbnails(info)
+    return jsonify({
+        "title": info.get("title") or "Untitled",
+        "channel": info.get("uploader") or info.get("channel") or "",
+        "duration": fmt_duration(info.get("duration")),
+        "duration_seconds": int(info.get("duration") or 0),
+        "thumbnail": info.get("thumbnail") or (thumbs[0]["url"] if thumbs else ""),
+        "formats": options,
+        "thumbnails": thumbs,
+        "video_id": info.get("id"),
+        "youtube": (info.get("extractor_key") or "").lower().startswith("youtube"),
+        "has_subs": bool((info.get("subtitles") or {}) or (info.get("automatic_captions") or {})),
+    })
+
+
