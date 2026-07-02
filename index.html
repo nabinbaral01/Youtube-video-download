@@ -214,3 +214,43 @@
       padding: 15px 40px;
     }
 
+    /* ---------- Platform chips ---------- */
+    .platforms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 26px;
+    }
+    .platforms-label { color: var(--text-dim); font-size: 0.85rem; margin-right: 2px; }
+    .platform-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev-2);
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition), background var(--transition);
+    }
+    .platform-chip svg { width: 16px; height: 16px; }
+    .platform-chip:hover,
+    .platform-chip.active {
+      color: var(--brand);
+      border-color: var(--brand);
+    }
+    .field-error {
+      color: var(--accent);
+      font-size: 0.9rem;
+      margin-top: 10px;
+      min-height: 1.2em;
+      text-align: left;
+      padding-left: 6px;
+    }
+
