@@ -1472,3 +1472,15 @@
 
       var tsDur = 0, tsStart = 0, tsEnd = 0;
 
+      function tsRender() {
+        var track = document.getElementById("tsTrack");
+        if (!track || !tsDur) return;
+        var ls = (tsStart / tsDur) * 100, rs = (tsEnd / tsDur) * 100;
+        document.getElementById("tsLeft").style.left = ls + "%";
+        document.getElementById("tsRight").style.left = rs + "%";
+        var range = document.getElementById("tsRange");
+        range.style.left = ls + "%";
+        range.style.width = (rs - ls) + "%";
+      }
+
+      // Push the current handle positions into the inputs + applied state.
