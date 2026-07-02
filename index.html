@@ -1559,3 +1559,36 @@
         });
       }
 
+      function startRealDownload(label, sel) {
+        if (!currentUrl) return;
+
+        var extra = "", suffix = "";
+        var trim = getTrim();
+        if (trim) {
+          if (trim.error) { setTrimStatus("err", trim.error); showToast(trim.error); return; }
+          extra = trim.query;
+          suffix = trim.label;
+        }
+
+        if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+        injectPanel(label + suffix);
+        setDownloadButtonsDisabled(true);
+
+        fetch(API + "/api/start?url=" + encodeURIComponent(currentUrl) + "&sel=" + encodeURIComponent(sel) + extra)
+          .then(function (r) {
+            return r.json().then(function (body) {
+              if (!r.ok) throw new Error(body.error || ("Server error " + r.status));
+              return body;
+            });
+          })
+          .then(function (body) { pollProgress(body.job_id, label); })
+          .catch(function (err) {
+            panelError(err.message || "Could not start download.");
+            setDownloadButtonsDisabled(false);
+          });
+      }
+
+      var DL_ICON =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
+      // Force-download any image through the backend (so cross-origin images save).
