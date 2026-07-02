@@ -200,3 +200,10 @@ def config_js():
 
 
 @app.after_request
+def add_cors(resp):
+    # Allow the Vercel-hosted frontend to call this tunneled backend cross-origin.
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return resp
+
+
