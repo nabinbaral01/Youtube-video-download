@@ -1432,3 +1432,11 @@
 
       var appliedTrim = null;  // {start, end} once the user clicks Apply
 
+      function setTrimStatus(kind, msg) {
+        var el = document.getElementById("trimStatus");
+        if (!el) return;
+        el.className = "trim-status " + kind;
+        el.textContent = msg;
+      }
+
+      // User edited the Start/End fields → validate, move slider, commit.
