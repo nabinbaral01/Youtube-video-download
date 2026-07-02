@@ -1452,3 +1452,13 @@
 
       // Returns null when the whole video is selected (download normally);
       // otherwise the trim query for the chosen sub-range.
+      function getTrim() {
+        if (!appliedTrim) return null;
+        var s = parseTimeJS(appliedTrim.start), e = parseTimeJS(appliedTrim.end);
+        if (tsDur && s <= 0 && e >= tsDur - 1) return null;  // full clip → no cut
+        return {
+          query: "&start=" + encodeURIComponent(appliedTrim.start) + "&end=" + encodeURIComponent(appliedTrim.end),
+          label: " · ✂ " + appliedTrim.start + "–" + appliedTrim.end,
+        };
+      }
+
