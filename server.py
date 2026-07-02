@@ -839,3 +839,27 @@ def api_progress(job_id):
     })
 
 
+@app.route("/api/file/<job_id>")
+def api_file(job_id):
+    job = JOBS.get(job_id)
+    if not job:
+        return jsonify({"error": "Unknown job."}), 404
+    if job.get("status") != "finished" or not job.get("filepath"):
+        return jsonify({"error": "File not ready."}), 409
+
+    filepath = job["filepath"]
+    tmpdir = job.get("tmpdir")
+    download_name = job.get("filename") or os.path.basename(filepath)
+
+    @after_this_request
+    def _cleanup(response):
+        def rm():
+            if tmpdir:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+            JOBS.pop(job_id, None)
+        threading.Timer(60.0, rm).start()  # let the stream finish first
+        return response
+
+    return send_file(filepath, as_attachment=True, download_name=download_name)
+
+
