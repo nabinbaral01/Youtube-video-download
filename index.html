@@ -1334,3 +1334,41 @@
         p.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
+      function updatePanel(label, p) {
+        var bar = document.getElementById("dlBar");
+        if (!bar) return;
+        var fill = bar.firstChild;
+        var title = document.getElementById("dlTitle");
+        var pct = document.getElementById("dlPct");
+        var left = document.getElementById("dlLeft");
+        var right = document.getElementById("dlRight");
+
+        if (p.status === "downloading" && p.total) {
+          bar.classList.remove("indet");
+          fill.style.width = p.percent + "%";
+          title.textContent = "Downloading " + label + (p.phase ? " (" + p.phase + ")" : "");
+          pct.textContent = p.percent.toFixed(1) + "%";
+          left.textContent = fmtBytes(p.downloaded) + " / " + fmtBytes(p.total);
+          right.textContent = (p.speed ? fmtBytes(p.speed) + "/s" : "") +
+            (p.eta != null ? "   ·   ETA " + fmtEta(p.eta) : "");
+        } else if (p.status === "downloading") {
+          bar.classList.add("indet");
+          title.textContent = "Downloading " + label + (p.phase ? " (" + p.phase + ")" : "");
+          pct.textContent = "";
+          left.textContent = fmtBytes(p.downloaded || 0);
+          right.textContent = p.speed ? fmtBytes(p.speed) + "/s" : "";
+        } else if (p.status === "processing") {
+          bar.classList.add("indet");
+          title.textContent = "Merging / converting…";
+          pct.textContent = ""; left.textContent = ""; right.textContent = "";
+        } else if (p.status === "finished") {
+          bar.classList.remove("indet");
+          fill.style.width = "100%";
+          title.textContent = "Done — saving file…";
+          pct.textContent = "100%"; left.textContent = ""; right.textContent = "";
+        } else {
+          bar.classList.add("indet");
+          title.textContent = "Starting…";
+        }
+      }
+
