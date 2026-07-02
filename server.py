@@ -623,3 +623,44 @@ def api_transcript_json():
     })
 
 
+def make_hooks(job_id):
+    """Progress + post-processing hooks that push state into JOBS[job_id]."""
+    def progress_hook(d):
+        job = JOBS.get(job_id)
+        if not job:
+            return
+        status = d.get("status")
+        if status == "downloading":
+            info = d.get("info_dict") or {}
+            v, a = info.get("vcodec"), info.get("acodec")
+            phase = ""
+            if v and v != "none" and (not a or a == "none"):
+                phase = "video"
+            elif a and a != "none" and (not v or v == "none"):
+                phase = "audio"
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            downloaded = d.get("downloaded_bytes") or 0
+            pct = (downloaded / total * 100) if total else 0
+            job.update(
+                status="downloading",
+                phase=phase,
+                percent=round(pct, 1),
+                speed=d.get("speed") or 0,
+                eta=d.get("eta"),
+                downloaded=downloaded,
+                total=total,
+            )
+        elif status == "finished":
+            # one stream finished; a merge/convert step may still follow
+            job.update(status="processing", percent=100)
+
+    def pp_hook(d):
+        job = JOBS.get(job_id)
+        if not job:
+            return
+        if d.get("status") == "started":
+            job.update(status="processing")
+
+    return progress_hook, pp_hook
+
+
