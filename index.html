@@ -340,3 +340,28 @@
       font-size: 1.08rem;
     }
 
+    /* ---------- Features ---------- */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      transition: transform var(--transition), border-color var(--transition);
+    }
+    .feature-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .feature-icon {
+      width: 52px; height: 52px;
+      border-radius: 12px;
+      background: rgba(255,59,48,0.12);
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 { margin: 0 0 8px; font-size: 1.2rem; }
+    .feature-card p { margin: 0; color: var(--text-dim); }
+
