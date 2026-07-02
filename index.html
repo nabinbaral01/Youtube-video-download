@@ -1189,3 +1189,18 @@
       if (langDesktop) langDesktop.addEventListener("change", function () { syncLang(this.value); });
       if (langMobile) langMobile.addEventListener("change", function () { syncLang(this.value); });
 
+      /* ---------- Mobile menu ---------- */
+      var hamburger = document.getElementById("hamburger");
+      var mobileMenu = document.getElementById("mobileMenu");
+      hamburger.addEventListener("click", function () {
+        var open = mobileMenu.classList.toggle("open");
+        hamburger.setAttribute("aria-expanded", String(open));
+        hamburger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      });
+      mobileMenu.querySelectorAll("a").forEach(function (a) {
+        a.addEventListener("click", function () {
+          mobileMenu.classList.remove("open");
+          hamburger.setAttribute("aria-expanded", "false");
+        });
+      });
+
