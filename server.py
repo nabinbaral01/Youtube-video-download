@@ -407,3 +407,8 @@ def vtt_to_text(path):
     return "\n".join(out)
 
 
+def ascii_filename(name):
+    s = re.sub(r"[^\x20-\x7e]", "", name).strip()
+    return s or "transcript"
+
+
