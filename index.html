@@ -1495,3 +1495,10 @@
         }
       }
 
+      function tsSetFromSeconds(s, e) {
+        if (!tsDur) return;
+        tsStart = Math.max(0, Math.min(s, tsDur));
+        tsEnd = Math.max(tsStart + 1, Math.min(e, tsDur));
+        tsRender();
+      }
+
