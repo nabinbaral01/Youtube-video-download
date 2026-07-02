@@ -908,3 +908,45 @@
       .quality-row { flex-wrap: wrap; }
     }
 
+    /* ---------- Phones ---------- */
+    @media (max-width: 560px) {
+      .container { padding: 0 16px; }
+      .nav { height: 58px; }
+      .logo { font-size: 0.95rem; gap: 7px; }
+      .icon-btn { width: 40px; height: 40px; }
+
+      section { padding: 44px 0; }
+      .hero { padding: 36px 0 32px; }
+      .hero h1 { font-size: clamp(1.7rem, 7.5vw, 2.4rem); line-height: 1.12; }
+      /* hard safety: nothing in the results card may exceed the screen */
+      .video-card, .thumbs-card, .trim, .trim-io, .dl-panel, .quality-row { max-width: 100%; }
+      .hero .sub { font-size: 1.02rem; margin-bottom: 26px; }
+
+      /* full-width primary action for easy thumb reach */
+      .download-btn-wrap .btn-primary { width: 100%; padding: 15px 20px; }
+
+      /* quality rows: stack info above a full-width download button */
+      .quality-row { align-items: stretch; }
+      .quality-info { flex-wrap: wrap; row-gap: 4px; }
+      .quality-row > .btn { width: 100%; }
+
+      /* thumbnails + A/B variants stack nicely */
+      .thumb-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+      .thumbs-card { padding: 16px; }
+      .ab-thumb { width: 120px; }
+      .ab-opt { flex: 1; justify-content: center; }
+
+      /* platform chips: tidy, centered, smaller */
+      .platforms { gap: 8px; margin-top: 20px; }
+      .platforms-label { flex-basis: 100%; text-align: center; }
+      .platform-chip { padding: 6px 12px; font-size: 0.8rem; }
+
+      .feature-card { padding: 22px 20px; }
+      .faq-q { font-size: 1rem; padding: 16px; }
+
+      /* download progress fits tight screens */
+      .dl-meta { flex-wrap: wrap; row-gap: 2px; }
+      .toast { left: 12px; right: 12px; transform: translateY(20px); max-width: none; }
+      .toast.show { transform: translateY(0); }
+    }
+
