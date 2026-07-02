@@ -83,3 +83,12 @@ def human_size(num):
         num /= 1024.0
 
 
+def fmt_duration(seconds):
+    if not seconds:
+        return ""
+    seconds = int(seconds)
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    return ("%d:%02d:%02d" % (h, m, s)) if h else ("%d:%02d" % (m, s))
+
+
