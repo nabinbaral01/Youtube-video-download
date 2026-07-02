@@ -155,3 +155,23 @@ def curate_thumbnails(info):
     return out
 
 
+def is_safe_public_url(url):
+    """Block non-http(s) and obvious internal/private targets (basic SSRF guard)."""
+    try:
+        p = urllib.parse.urlparse(url)
+    except Exception:
+        return False
+    if p.scheme not in ("http", "https") or not p.hostname:
+        return False
+    host = p.hostname.lower()
+    if host in ("localhost",) or host.endswith(".local"):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            return False
+    except ValueError:
+        pass  # hostname, not a literal IP — fine
+    return True
+
+
