@@ -434,3 +434,91 @@ def choose_lang(av, want):
     return sorted(av)[0] if av else None
 
 
+@app.route("/api/transcript")
+def api_transcript():
+    """Download a video's transcript: plain .txt or timestamped .srt."""
+    url = (request.args.get("url") or "").strip()
+    want = (request.args.get("lang") or "").strip()
+    kind = (request.args.get("kind") or "txt").strip().lower()
+    if not url:
+        return jsonify({"error": "No URL provided."}), 400
+
+    try:
+        with yt_dlp.YoutubeDL(base_ydl_opts()) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": "Couldn't resolve that link: " + str(e).splitlines()[-1][:160]}), 502
+
+    subs = info.get("subtitles") or {}
+    auto = info.get("automatic_captions") or {}
+    available = {}
+    for lg in subs:
+        available[lg] = "manual"
+    for lg in auto:
+        available.setdefault(lg, "auto")
+    if not available:
+        return jsonify({"error": "No transcript or captions available for this video."}), 404
+
+    def pick_lang():
+        if want and want in available:
+            return want
+        for cand in ("en", "en-US", "en-GB", "en-orig"):
+            if cand in available:
+                return cand
+        for lg in available:
+            if lg.startswith("en"):
+                return lg
+        return sorted(available)[0]
+
+    lang = pick_lang()
+    tmpdir = tempfile.mkdtemp(prefix="sub_")
+
+    @after_this_request
+    def _cleanup(response):
+        threading.Timer(20.0, lambda: shutil.rmtree(tmpdir, ignore_errors=True)).start()
+        return response
+
+    opts = base_ydl_opts()
+    opts.update({
+        "skip_download": True,
+        "writesubtitles": True,
+        "writeautomaticsub": True,
+        "subtitleslangs": [lang],
+        "subtitlesformat": "vtt/best",
+        "outtmpl": os.path.join(tmpdir, "%(id)s.%(ext)s"),
+    })
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            ydl.download([url])
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": "Couldn't fetch captions: " + str(e).splitlines()[-1][:160]}), 502
+
+    vtts = glob.glob(os.path.join(tmpdir, "*.vtt"))
+    if not vtts:
+        return jsonify({"error": "Captions could not be downloaded."}), 502
+    vtt = vtts[0]
+
+    base = safe_name(info.get("title")) + " - transcript (" + lang + ")"
+    if kind == "srt":
+        srt = os.path.splitext(vtt)[0] + ".conv.srt"
+        try:
+            subprocess.run([FFMPEG_EXE, "-y", "-i", vtt, srt], capture_output=True, timeout=60)
+        except Exception:
+            srt = None
+        if srt and os.path.isfile(srt):
+            with open(srt, encoding="utf-8", errors="ignore") as fh:
+                body = fh.read()
+        else:
+            body = vtt_to_text(vtt)  # fallback
+        fname, mime = base + ".srt", "application/x-subrip"
+    else:
+        body = vtt_to_text(vtt)
+        fname, mime = base + ".txt", "text/plain"
+
+    return Response(
+        body,
+        mimetype=mime,
+        headers={"Content-Disposition": 'attachment; filename="%s"' % ascii_filename(fname)},
+    )
+
+
