@@ -1790,3 +1790,132 @@
         document.getElementById("tvSearch").focus();
       }
 
+      function renderResults(data) {
+        var rows = data.formats.map(function (f) {
+          var tagClass = f.k4 ? "tag k4" : (f.type === "audio" ? "tag audio" : "tag video");
+          var tagText = f.k4 ? "4K" : (f.type === "audio" ? "AUDIO" : "VIDEO");
+          var sizeText = f.size ? (escapeHtml(f.note) + ' · ' + escapeHtml(f.size)) : escapeHtml(f.note);
+          return (
+            '<div class="quality-row" data-type="' + escapeHtml(f.type) + '">' +
+              '<div class="quality-info">' +
+                '<span class="' + tagClass + '">' + tagText + '</span>' +
+                '<span class="quality-label">' + escapeHtml(f.label) + '</span>' +
+                '<span class="quality-size">' + sizeText + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn btn-primary" data-format="' + escapeHtml(f.label) + '" data-sel="' + escapeHtml(f.sel) + '">' +
+                DL_ICON + 'Download' +
+              '</button>' +
+            '</div>'
+          );
+        }).join("");
+
+        var hasVideo = data.formats.some(function (f) { return f.type === "video"; });
+        var hasAudio = data.formats.some(function (f) { return f.type === "audio"; });
+        var chips =
+          '<div class="filter-bar" role="group" aria-label="Filter formats">' +
+            '<button type="button" class="chip active" data-filter="all">All</button>' +
+            (hasVideo ? '<button type="button" class="chip" data-filter="video">Video</button>' : '') +
+            (hasAudio ? '<button type="button" class="chip" data-filter="audio">Audio</button>' : '') +
+          '</div>';
+
+        var CLK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></svg>';
+        var trimOpts = data.formats.map(function (f) {
+          var meta = f.note + (f.size ? ' · ' + f.size : '');
+          return '<option value="' + escapeHtml(f.sel) + '" data-label="' + escapeHtml(f.label) + '">' +
+                 escapeHtml(f.label + '  —  ' + meta) + '</option>';
+        }).join("");
+        var trim = data.duration_seconds ? (
+          '<div class="trim">' +
+            '<div class="trim-head">' +
+              '<span class="trim-title">Duration</span>' +
+              '<span class="trim-total" id="trimTotal"></span>' +
+            '</div>' +
+            '<div class="trim-io">' +
+              '<span class="clock-ic">' + CLK + '</span>' +
+              '<div class="io-field">' +
+                '<span class="io-label">Start</span>' +
+                '<span class="io-input"><input type="text" id="trimStart" value="00:00:00" autocomplete="off" inputmode="numeric" aria-label="Clip start time" /><span class="io-clk">' + CLK + '</span></span>' +
+              '</div>' +
+              '<div class="io-field">' +
+                '<span class="io-label">End</span>' +
+                '<span class="io-input"><input type="text" id="trimEnd" value="00:00:00" autocomplete="off" inputmode="numeric" aria-label="Clip end time" /><span class="io-clk">' + CLK + '</span></span>' +
+              '</div>' +
+              '<span class="clock-ic">' + CLK + '</span>' +
+            '</div>' +
+            '<div class="trim-slider" id="trimSlider">' +
+              '<div class="ts-track" id="tsTrack">' +
+                '<div class="ts-range" id="tsRange"></div>' +
+                '<div class="ts-handle" id="tsLeft" tabindex="0" role="slider" aria-label="Clip start" aria-valuemin="0" aria-valuemax="' + data.duration_seconds + '"></div>' +
+                '<div class="ts-handle" id="tsRight" tabindex="0" role="slider" aria-label="Clip end" aria-valuemin="0" aria-valuemax="' + data.duration_seconds + '"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="trim-status muted" id="trimStatus">Drag the handles (or edit Start / End) to choose the part to download.</div>' +
+            '<div class="trim-download">' +
+              '<select id="trimFormat" aria-label="Choose a format for the clip">' + trimOpts + '</select>' +
+              '<button type="button" class="btn btn-primary" id="trimDownloadBtn">' + DL_ICON + 'Download clip</button>' +
+            '</div>' +
+          '</div>'
+        ) : '';
+
+        results.innerHTML =
+          '<div class="video-card">' +
+            '<div class="thumb">' +
+              '<img src="' + escapeHtml(data.thumbnail) + '" alt="Video thumbnail" />' +
+              '<span class="duration">' + escapeHtml(data.duration) + '</span>' +
+            '</div>' +
+            '<div class="video-meta">' +
+              '<h3>' + escapeHtml(data.title) + '</h3>' +
+              '<p class="channel">' + escapeHtml(data.channel) + '</p>' +
+              chips +
+              trim +
+              '<div class="quality-list">' + rows + '</div>' +
+              (data.has_subs ?
+                '<div class="transcript">' +
+                  '<span class="t-label">📝 Transcript <span class="muted">captions / subtitles</span></span>' +
+                  '<span class="t-actions">' +
+                    '<button type="button" class="btn btn-primary" id="tvOpen">View transcript</button>' +
+                    '<button type="button" class="btn btn-ghost t-dl" data-kind="txt">Download .txt</button>' +
+                    '<button type="button" class="btn btn-ghost t-dl" data-kind="srt">Download .srt</button>' +
+                  '</span>' +
+                '</div>' : '') +
+            '</div>' +
+          '</div>';
+
+        results.querySelectorAll("button[data-sel]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            startRealDownload(b.getAttribute("data-format"), b.getAttribute("data-sel"));
+          });
+        });
+        results.querySelectorAll(".chip").forEach(function (c) {
+          c.addEventListener("click", function () { applyFilter(c.getAttribute("data-filter")); });
+        });
+        results.querySelectorAll(".t-dl").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var kind = b.getAttribute("data-kind");
+            showToast("Fetching transcript (." + kind + ")…");
+            getDlFrame().src = API + "/api/transcript?url=" + encodeURIComponent(currentUrl) + "&kind=" + kind;
+          });
+        });
+        var tvOpen = document.getElementById("tvOpen");
+        if (tvOpen) tvOpen.addEventListener("click", function () { openTranscriptViewer(); });
+        appliedTrim = null;  // reset for each newly resolved video
+        if (data.duration_seconds) {
+          initTrimSlider(data.duration_seconds);
+          ["trimStart", "trimEnd"].forEach(function (id) {
+            var inp = document.getElementById(id);
+            inp.addEventListener("change", commitTimesFromInputs);
+            inp.addEventListener("keydown", function (e) {
+              if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
+            });
+          });
+          document.getElementById("trimDownloadBtn").addEventListener("click", function () {
+            var selEl = document.getElementById("trimFormat");
+            var opt = selEl.options[selEl.selectedIndex];
+            startRealDownload(opt.getAttribute("data-label"), selEl.value);
+          });
+        }
+
+        renderThumbnailsCard(data);
+        results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
