@@ -111,3 +111,14 @@ def parse_time(s):
     return sec
 
 
+def base_ydl_opts():
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+    }
+    if FFMPEG_DIR:
+        opts["ffmpeg_location"] = FFMPEG_DIR
+    return opts
+
+
