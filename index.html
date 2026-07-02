@@ -1382,3 +1382,14 @@
         showToast("Download failed: " + msg);
       }
 
+      function getDlFrame() {
+        var frame = document.getElementById("dlFrame");
+        if (!frame) {
+          frame = document.createElement("iframe");
+          frame.id = "dlFrame";
+          frame.style.display = "none";
+          document.body.appendChild(frame);
+        }
+        return frame;
+      }
+
