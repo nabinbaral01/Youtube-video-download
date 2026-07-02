@@ -673,3 +673,27 @@
       font-size: 0.85rem;
     }
 
+    /* ---------- Mobile: Duration panel, transcript row & viewer ---------- */
+    @media (max-width: 560px) {
+      .trim { padding: 14px; }
+      .trim-total { font-size: 0.9rem; }
+      .trim-io { padding: 10px 12px; gap: 10px; }
+      .trim-io > .clock-ic { display: none; }      /* drop decorative outer clocks */
+      .io-field { flex: 1 1 100%; margin-left: 0 !important; }
+      .io-label { min-width: 44px; }
+      .io-input { flex: 1; }
+      .io-input input { width: 100%; min-width: 0; }
+
+      .transcript { align-items: flex-start; }
+      .transcript .t-actions { margin-left: 0; width: 100%; }
+      .transcript .t-actions .btn { flex: 1 1 auto; }
+
+      .tv-overlay { padding: 0; }
+      .tv-modal { max-height: 100vh; height: 100%; width: 100%; border-radius: 0; }
+      .tv-top { flex-wrap: wrap; }
+      .tv-top h3 { flex-basis: 100%; white-space: normal; }
+      .tv-controls { flex-wrap: wrap; }
+      .tv-controls select { flex-basis: 100%; }
+      .tv-foot { flex-wrap: wrap; gap: 8px; }
+    }
+
