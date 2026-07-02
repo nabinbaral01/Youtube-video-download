@@ -1121,3 +1121,34 @@
       </div>
     </section>
 
+    <!-- ===== Disclaimer ===== -->
+    <section style="padding-top:0;">
+      <div class="container">
+        <div class="disclaimer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17"/></svg>
+          <span>
+            <strong>Disclaimer:</strong> Only download content that you own or that is explicitly
+            licensed for download. Downloading copyrighted material without permission may violate the
+            rights of the content owner and the terms of service of the source platform. You are solely
+            responsible for how you use this tool.
+          </span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>© <span id="year"></span> 4K Video Downloader — a demo project. Not affiliated with any platform.</p>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // Backend base URL. Empty = same origin (local). On Vercel, config.js sets
+      // window.API_BASE to the Cloudflare tunnel so the page reaches your PC.
+      var API = (window.API_BASE || "");
+
