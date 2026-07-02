@@ -1620,3 +1620,40 @@
         });
       }
 
+      function loadAbThumbs(data) {
+        var box = document.getElementById("abThumbs");
+        if (!box) return;
+        if (!data.youtube) { box.remove(); return; }
+
+        fetch(API + "/api/abthumbs?url=" + encodeURIComponent(currentUrl))
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            var options = res.options || [];
+            if (!options.length) {
+              box.innerHTML =
+                '<div class="thumbs-group-title"><span class="pill">A/B TEST</span> Latest A/B Test</div>' +
+                '<p class="thumbs-loading">This video isn’t running a thumbnail A/B test (only one published thumbnail).</p>';
+              return;
+            }
+            var safe = sanitizeName(data.title);
+            var rows = options.map(function (o) {
+              var name = safe + " - " + o.label;
+              return (
+                '<div class="ab-row">' +
+                  '<div class="ab-thumb"><img loading="lazy" src="' + escapeHtml(o.url) + '" alt="' + escapeHtml(o.label) + '" /></div>' +
+                  '<button type="button" class="btn ab-opt thumb-dl" data-url="' + escapeHtml(o.url) + '" data-name="' + escapeHtml(name) + '">' +
+                    escapeHtml(o.label) + ' ' + DL_ICON +
+                  '</button>' +
+                '</div>'
+              );
+            }).join("");
+            box.innerHTML =
+              '<div class="thumbs-group-title"><span class="pill">A/B TEST</span> Latest A/B Test · ' + options.length + ' variants</div>' +
+              '<div class="ab-list">' + rows + '</div>';
+            wireThumbButtons(box);
+          })
+          .catch(function () {
+            box.innerHTML = '<p class="thumbs-loading">Couldn\'t load A/B-test thumbnails.</p>';
+          });
+      }
+
