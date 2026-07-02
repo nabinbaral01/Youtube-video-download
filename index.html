@@ -1297,3 +1297,9 @@
       function sanitizeName(s) {
         return String(s).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "video";
       }
+      function fmtBytes(n) {
+        if (!n) return "0 B";
+        var u = ["B", "KB", "MB", "GB"], i = 0;
+        while (n >= 1024 && i < 3) { n /= 1024; i++; }
+        return n.toFixed(i ? 1 : 0) + " " + u[i];
+      }
