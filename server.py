@@ -97,3 +97,17 @@ def safe_name(s):
     return re.sub(r"\s+", " ", s).strip()[:80] or "video"
 
 
+def parse_time(s):
+    """Parse 'SS', 'M:SS', 'H:MM:SS' (or plain float seconds) → seconds, else None."""
+    s = (s or "").strip()
+    if not s:
+        return None
+    parts = s.split(":")
+    if not all(re.fullmatch(r"\d+(\.\d+)?", p) for p in parts):
+        return None
+    sec = 0.0
+    for p in parts:
+        sec = sec * 60 + float(p)
+    return sec
+
+
