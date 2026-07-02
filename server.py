@@ -187,3 +187,8 @@ def _probe_url(url):
     return None
 
 
+@app.route("/")
+def index():
+    return send_file(os.path.join(HERE, "index.html"))
+
+
