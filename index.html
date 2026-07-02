@@ -877,3 +877,34 @@
       text-align: center;
     }
 
+    /* ---------- Mobile nav ---------- */
+    .mobile-menu {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 20px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { text-decoration: none; padding: 8px 0; color: var(--text); }
+    .mobile-menu a:hover { color: var(--accent); }
+
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); border: 0;
+    }
+
+    @media (max-width: 760px) {
+      .hamburger { display: inline-flex; }
+      .desktop-only { display: none; }
+      .video-card { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .input-row { flex-wrap: wrap; }
+      .input-row input { flex-basis: 100%; }
+      .input-row .btn-ghost { flex: 1; }
+      .hero { padding: 48px 0 40px; }
+      .quality-row { flex-wrap: wrap; }
+    }
+
