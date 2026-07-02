@@ -1612,3 +1612,11 @@
         );
       }
 
+      function wireThumbButtons(scope) {
+        scope.querySelectorAll("button.thumb-dl").forEach(function (b) {
+          b.addEventListener("click", function () {
+            thumbDownload(b.getAttribute("data-url"), b.getAttribute("data-name"));
+          });
+        });
+      }
+
