@@ -92,3 +92,8 @@ def fmt_duration(seconds):
     return ("%d:%02d:%02d" % (h, m, s)) if h else ("%d:%02d" % (m, s))
 
 
+def safe_name(s):
+    s = re.sub(r'[\\/:*?"<>|]+', "", s or "video")
+    return re.sub(r"\s+", " ", s).strip()[:80] or "video"
+
+
