@@ -727,3 +727,26 @@ def video_codec(path):
         return ""
 
 
+def maybe_transcode_h264(job_id, src):
+    """If the file is HEVC/H.265 (won't play on Windows without a paid codec),
+    re-encode to H.264 so it plays everywhere. Leaves H.264/AV1/VP9 as-is.
+    Returns the new path, or None if no transcode happened."""
+    if video_codec(src) not in ("hevc", "h265"):
+        return None
+    root, ext = os.path.splitext(src)
+    dst = root + " [h264]" + (ext or ".mp4")
+    JOBS[job_id].update(status="processing")
+    cmd = [
+        FFMPEG_EXE, "-y", "-i", src,
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+        "-c:a", "aac", "-movflags", "+faststart", dst,
+    ]
+    try:
+        r = subprocess.run(cmd, capture_output=True, timeout=1800)
+    except Exception:
+        return None
+    if r.returncode == 0 and os.path.isfile(dst) and os.path.getsize(dst) > 0:
+        return dst
+    return None
+
+
