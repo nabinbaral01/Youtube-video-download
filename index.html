@@ -1502,3 +1502,60 @@
         tsRender();
       }
 
+      function initTrimSlider(durationSec) {
+        var track = document.getElementById("tsTrack");
+        if (!track || !durationSec) return;
+        tsDur = durationSec;
+        tsStart = 0;
+        tsEnd = durationSec;
+        var totalEl = document.getElementById("trimTotal");
+        if (totalEl) totalEl.textContent = fmtClock(durationSec);
+        tsRender();
+        tsCommit(false);  // full clip selected by default
+        setTrimStatus("muted", "Drag the handles (or edit Start / End) to choose the part to download.");
+
+        var MIN_GAP = Math.min(1, durationSec);
+        var dragging = null;
+
+        function fracFromEvent(ev) {
+          var r = track.getBoundingClientRect();
+          var x = (ev.clientX - r.left) / r.width;
+          return Math.max(0, Math.min(1, x));
+        }
+        function onMove(ev) {
+          if (!dragging) return;
+          var sec = fracFromEvent(ev) * tsDur;
+          if (dragging === "left") tsStart = Math.max(0, Math.min(sec, tsEnd - MIN_GAP));
+          else tsEnd = Math.min(tsDur, Math.max(sec, tsStart + MIN_GAP));
+          tsRender();
+          tsCommit(true);
+        }
+        function onUp(ev) {
+          dragging = null;
+          try { ev.target.releasePointerCapture(ev.pointerId); } catch (e) {}
+          document.removeEventListener("pointermove", onMove);
+          document.removeEventListener("pointerup", onUp);
+        }
+        ["tsLeft", "tsRight"].forEach(function (id) {
+          var h = document.getElementById(id);
+          h.addEventListener("pointerdown", function (ev) {
+            ev.preventDefault();
+            dragging = id === "tsLeft" ? "left" : "right";
+            try { h.setPointerCapture(ev.pointerId); } catch (e) {}
+            document.addEventListener("pointermove", onMove);
+            document.addEventListener("pointerup", onUp);
+          });
+          // keyboard nudge (1s, or 5s with Shift)
+          h.addEventListener("keydown", function (ev) {
+            var step = ev.shiftKey ? 5 : 1;
+            if (ev.key === "ArrowLeft") step = -step;
+            else if (ev.key !== "ArrowRight") return;
+            ev.preventDefault();
+            if (id === "tsLeft") tsStart = Math.max(0, Math.min(tsStart + step, tsEnd - MIN_GAP));
+            else tsEnd = Math.min(tsDur, Math.max(tsEnd + step, tsStart + MIN_GAP));
+            tsRender();
+            tsCommit(true);
+          });
+        });
+      }
+
