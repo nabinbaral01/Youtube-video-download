@@ -436,3 +436,64 @@
     .chip:hover { border-color: var(--accent); color: var(--text); }
     .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+    /* ---------- Trim / Duration panel ---------- */
+    .trim {
+      margin-bottom: 16px;
+      background: var(--bg-elev-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .trim-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .trim-title { font-weight: 700; font-size: 1.1rem; }
+    .trim-total { color: var(--text-dim); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    .trim-io {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+    .trim-io .clock-ic { color: var(--text-dim); display: inline-flex; flex-shrink: 0; }
+    .io-field { display: flex; align-items: center; gap: 10px; }
+    .io-label { color: var(--text-dim); font-weight: 600; font-size: 0.95rem; }
+    .io-input { position: relative; display: inline-flex; align-items: center; }
+    .io-input input {
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      width: 118px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 34px 9px 12px;
+    }
+    .io-input input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .io-input .io-clk {
+      position: absolute;
+      right: 9px;
+      color: var(--text-dim);
+      pointer-events: none;
+      display: inline-flex;
+    }
+    .io-field + .io-field { margin-left: auto; }
+
+    .trim-status {
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 10px;
+      min-height: 1.1em;
+    }
+    .trim-status.ok { color: #38c172; }
+    .trim-status.err { color: var(--accent); }
+    .trim-status.muted { color: var(--text-dim); font-weight: 500; }
+
