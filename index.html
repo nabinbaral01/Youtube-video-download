@@ -1463,3 +1463,12 @@
       }
 
       /* ---------- CapCut-style dual-handle range slider ---------- */
+      function fmtClock(sec) {  // always HH:MM:SS
+        sec = Math.max(0, Math.round(sec));
+        var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        function p(n) { return (n < 10 ? "0" : "") + n; }
+        return p(h) + ":" + p(m) + ":" + p(s);
+      }
+
+      var tsDur = 0, tsStart = 0, tsEnd = 0;
+
