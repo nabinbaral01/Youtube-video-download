@@ -1657,3 +1657,32 @@
           });
       }
 
+      function renderThumbnailsCard(data) {
+        var thumbs = data.thumbnails || [];
+        var safe = sanitizeName(data.title);
+        var hd = thumbs[0];
+
+        var hdBtn = hd
+          ? '<button type="button" class="btn btn-primary thumb-dl" data-url="' + escapeHtml(hd.url) +
+            '" data-name="' + escapeHtml(safe + " - thumbnail HD") + '">' + DL_ICON +
+            'Download HD thumbnail (' + escapeHtml(hd.label) + ')</button>'
+          : '';
+
+        var resTiles = thumbs.map(function (t) {
+          return thumbTile(t.url, t.label, safe + " - " + t.label.replace(/[×x]/g, "x"));
+        }).join("");
+
+        var card = document.createElement("div");
+        card.className = "thumbs-card";
+        card.innerHTML =
+          '<h3>Thumbnails</h3>' +
+          '<p class="sub">Grab the cover image in full HD, every available size, plus the creator’s A/B-test variants.</p>' +
+          (hdBtn ? '<div style="margin-bottom:18px;">' + hdBtn + '</div>' : '') +
+          '<div class="thumbs-group-title">All resolutions</div>' +
+          '<div class="thumb-grid">' + (resTiles || '<p class="thumbs-loading">No thumbnails found.</p>') + '</div>' +
+          '<div id="abThumbs"><p class="thumbs-loading">Looking for A/B-test thumbnails…</p></div>';
+        results.appendChild(card);
+        wireThumbButtons(card);
+        loadAbThumbs(data);
+      }
+
