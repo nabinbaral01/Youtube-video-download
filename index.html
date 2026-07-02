@@ -1271,3 +1271,21 @@
 
       /* ---------- Toast ---------- */
       var toastTimer;
+      function showToast(msg) {
+        var t = document.getElementById("toast");
+        if (!t) {
+          t = document.createElement("div");
+          t.id = "toast";
+          t.className = "toast";
+          t.setAttribute("role", "status");
+          t.setAttribute("aria-live", "polite");
+          document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        // force reflow so re-triggering the transition works
+        void t.offsetWidth;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 4000);
+      }
+
