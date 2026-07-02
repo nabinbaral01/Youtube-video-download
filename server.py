@@ -128,3 +128,30 @@ def youtube_id(url):
     return m.group(1) if m else None
 
 
+def curate_thumbnails(info):
+    """Distinct still thumbnails, largest first — one per underlying image.
+
+    Sites like YouTube list the same picture many times as cropped CDN variants
+    (e.g. hqdefault at 480×360, 336×188, 246×138 …). We dedupe by the base file
+    path (ignoring the ?sqp crop query) and drop tiny ones so the gallery shows
+    only genuinely different sizes.
+    """
+    seen_paths, seen_dims, out = set(), set(), []
+    thumbs = info.get("thumbnails") or []
+    for t in sorted(thumbs, key=lambda x: (x.get("width") or 0) * (x.get("height") or 0), reverse=True):
+        u = t.get("url")
+        if not u:
+            continue
+        w, h = t.get("width") or 0, t.get("height") or 0
+        if not (w and h) or w < 320:          # need real dims; skip tiny crops
+            continue
+        base = u.split("?", 1)[0]
+        if base in seen_paths or (w, h) in seen_dims:
+            continue
+        seen_paths.add(base)
+        seen_dims.add((w, h))
+        label = ("%d×%d" % (w, h)) if (w and h) else (t.get("id") or "thumb")
+        out.append({"url": u, "label": label, "width": w, "height": h})
+    return out
+
+
