@@ -1289,3 +1289,8 @@
         toastTimer = setTimeout(function () { t.classList.remove("show"); }, 4000);
       }
 
+      /* ---------- Real download via backend (with live progress) ---------- */
+      // The page is served by server.py, so /api/* is same-origin on every device.
+      var currentUrl = "";
+      var pollTimer = null;
+
