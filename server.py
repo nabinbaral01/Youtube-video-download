@@ -17,6 +17,7 @@ import re
 import glob
 import html
 import json
+import time
 import uuid
 import shutil
 import tempfile
@@ -111,15 +112,133 @@ def parse_time(s):
     return sec
 
 
-def base_ydl_opts():
+def base_ydl_opts(all_audio=False):
+    """Shared yt-dlp options.
+
+    all_audio=True additionally asks YouTube's iOS player for the full audio
+    track list. YouTube only hands the alternate/dubbed tracks to some clients —
+    the ones that answer by default return the single default track — and those
+    extra streams come back flagged "MISSING POT" (no proof-of-origin token), so
+    they must be opted into explicitly. Used when enumerating tracks and when a
+    specific language was picked; the plain path is left untouched.
+    """
     opts = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
     }
+    if all_audio:
+        opts["extractor_args"] = {"youtube": {
+            "player_client": ["default", "ios"],
+            "formats": ["missing_pot"],
+        }}
     if FFMPEG_DIR:
         opts["ffmpeg_location"] = FFMPEG_DIR
     return opts
+
+
+def missing_pot(f):
+    """True for streams YouTube served without a proof-of-origin token. They are
+    fine to list, but a token-bearing stream is always the better download."""
+    return "MISSING POT" in (f.get("format_note") or "")
+
+
+# Human names for the audio-track language codes yt-dlp reports. Only a fallback:
+# when the platform supplies its own track name (YouTube does) we prefer that.
+LANG_NAMES = {
+    "ar": "Arabic", "bn": "Bengali", "cs": "Czech", "da": "Danish", "de": "German",
+    "el": "Greek", "en": "English", "es": "Spanish", "fa": "Persian", "fi": "Finnish",
+    "fil": "Filipino", "fr": "French", "he": "Hebrew", "hi": "Hindi", "hu": "Hungarian",
+    "id": "Indonesian", "it": "Italian", "ja": "Japanese", "ko": "Korean", "ms": "Malay",
+    "nl": "Dutch", "no": "Norwegian", "pl": "Polish", "pt": "Portuguese", "ro": "Romanian",
+    "ru": "Russian", "sv": "Swedish", "ta": "Tamil", "te": "Telugu", "th": "Thai",
+    "tr": "Turkish", "uk": "Ukrainian", "ur": "Urdu", "vi": "Vietnamese", "zh": "Chinese",
+}
+
+
+def lang_name(code):
+    """'es-US' -> 'Spanish (es-US)', 'hi' -> 'Hindi', unknown -> the code itself."""
+    if not code:
+        return "Original"
+    base = re.split(r"[-_]", code)[0].lower()
+    name = LANG_NAMES.get(base)
+    if not name:
+        return code
+    return name if name.lower() == code.lower() or base == code.lower() else "%s (%s)" % (name, code)
+
+
+def track_label(fmt, code):
+    """A clean display name for one audio track.
+
+    YouTube puts its own track name first in format_note, e.g.
+    "English original (default), medium" or "Spanish (Latin America), low".
+    We take that leading segment and strip the bookkeeping suffixes, falling
+    back to a language-code lookup for platforms that don't label tracks.
+    """
+    note = (fmt.get("format_note") or "").split(", ")[0].strip()
+    note = re.sub(r"\s*\(default\)\s*$", "", note).strip()
+    note = re.sub(r"\s+original$", "", note, flags=re.I).strip()
+    # A bare quality word ("low"/"medium") means there was no track name at all.
+    if not note or note.lower() in ("low", "medium", "high", "ultralow"):
+        return lang_name(code)
+    return note
+
+
+def audio_tracks_of(formats):
+    """Group audio streams by language into the picker list for the UI.
+
+    Videos with alternate/dubbed audio (YouTube's multi-language audio tracks)
+    expose one audio stream per language. yt-dlp tags each with `language` and a
+    `language_preference` of 10 (original), 5 (default) or -10 (descriptive).
+    Returns [] when the video has only a single track — nothing to choose.
+    """
+    tracks = {}
+    for f in formats:
+        if f.get("acodec") in (None, "none") or f.get("vcodec") not in (None, "none"):
+            continue
+        code = f.get("language")
+        if not code:
+            continue
+        pref = f.get("language_preference")
+        pref = -1 if pref is None else pref
+        size = f.get("filesize") or f.get("filesize_approx") or 0
+        t = tracks.get(code)
+        if t is None:
+            tracks[code] = {
+                "code": code,
+                "label": track_label(f, code),
+                "original": pref >= 10,
+                "descriptive": pref <= -10 or code.endswith("-desc"),
+                "default": pref == 5,
+                "size": size,
+            }
+        else:
+            # Keep the richest label and the largest stream size for the estimate.
+            t["original"] = t["original"] or pref >= 10
+            t["default"] = t["default"] or pref == 5
+            t["size"] = max(t["size"], size)
+
+    if len(tracks) < 2:
+        return []
+
+    out = sorted(
+        tracks.values(),
+        key=lambda t: (not t["original"], not t["default"], t["descriptive"], t["label"].lower()),
+    )
+    for t in out:
+        if t["descriptive"] and "descriptive" not in t["label"].lower():
+            t["label"] += " (descriptive)"
+        if t["descriptive"]:
+            t["note"] = "Audio description"
+        elif t["original"]:
+            t["note"] = "Original"
+        elif t["default"]:
+            t["note"] = "Default"
+        else:
+            t["note"] = "Dubbed"
+        t["size_text"] = human_size(t["size"])
+        t.pop("size", None)
+    return out
 
 
 def youtube_id(url):
@@ -214,7 +333,7 @@ def api_info():
         return jsonify({"error": "No URL provided."}), 400
 
     try:
-        with yt_dlp.YoutubeDL(base_ydl_opts()) as ydl:
+        with yt_dlp.YoutubeDL(base_ydl_opts(all_audio=True)) as ydl:
             info = ydl.extract_info(url, download=False)
     except Exception as e:  # noqa: BLE001 - surface a clean message to the UI
         return jsonify({"error": "Couldn't resolve that link: " + str(e).splitlines()[-1][:200]}), 502
@@ -231,6 +350,10 @@ def api_info():
         if f.get("acodec") not in (None, "none") and f.get("vcodec") in (None, "none")
     ]
     best_audio_size = max(
+        (f.get("filesize") or f.get("filesize_approx") or 0
+         for f in audio_only if not missing_pot(f)),
+        default=0,
+    ) or max(
         (f.get("filesize") or f.get("filesize_approx") or 0 for f in audio_only),
         default=0,
     )
@@ -268,7 +391,10 @@ def api_info():
         # Prefer H.264 (plays on every device/OS with no extra codec), then mp4
         # container; actively avoid HEVC/H.265 (needs a paid codec on Windows).
         # Only when no H.264 exists (e.g. YouTube 4K) do we fall back to AV1/VP9.
+        # A token-bearing stream outranks all of that: listing the audio tracks
+        # pulls in POT-less video streams too, and those are the least reliable.
         return sorted(cands, key=lambda f: (
+            not missing_pot(f),
             is_h264(f),
             f.get("ext") == "mp4",
             not is_hevc(f),
@@ -320,6 +446,7 @@ def api_info():
         "video_id": info.get("id"),
         "youtube": (info.get("extractor_key") or "").lower().startswith("youtube"),
         "has_subs": bool((info.get("subtitles") or {}) or (info.get("automatic_captions") or {})),
+        "audio_tracks": audio_tracks_of(formats),
     })
 
 
@@ -432,6 +559,127 @@ def choose_lang(av, want):
         if lg.startswith("en"):
             return lg
     return sorted(av)[0] if av else None
+
+
+# Resolved audio stream URLs, keyed by (video url, language). YouTube's media
+# URLs stay valid for hours, and re-running the extractor on every seek would
+# make the player unusable, so hold them briefly.
+AUDIO_CACHE = {}
+AUDIO_CACHE_LOCK = threading.Lock()
+AUDIO_CACHE_TTL = 1800  # seconds
+
+
+def _audio_mime(fmt):
+    ext = (fmt.get("ext") or "").lower()
+    if ext in ("m4a", "mp4"):
+        return "audio/mp4"
+    if ext == "webm":
+        return "audio/webm"
+    if ext == "mp3":
+        return "audio/mpeg"
+    return "application/octet-stream"
+
+
+def resolve_audio_stream(url, alang=None):
+    """Direct media URL for one audio track, ready to proxy to an <audio> tag.
+
+    Prefers m4a/AAC: every browser plays it, whereas Opus-in-WebM does not work
+    in Safari. Falls back to whatever the track offers.
+    """
+    key = (url, alang or "")
+    now = time.time()
+    with AUDIO_CACHE_LOCK:
+        hit = AUDIO_CACHE.get(key)
+        if hit and now - hit["ts"] < AUDIO_CACHE_TTL:
+            return hit
+
+    with yt_dlp.YoutubeDL(base_ydl_opts(all_audio=bool(alang))) as ydl:
+        info = ydl.extract_info(url, download=False)
+    if info.get("_type") == "playlist" and info.get("entries"):
+        info = next((e for e in info["entries"] if e), info)
+
+    cands = [
+        f for f in (info.get("formats") or [])
+        if f.get("acodec") not in (None, "none")
+        and f.get("vcodec") in (None, "none")
+        and f.get("url")
+    ]
+    if alang:
+        exact = [f for f in cands if f.get("language") == alang]
+        cands = exact or cands
+    if not cands:
+        raise ValueError("No playable audio stream for that track.")
+
+    best = sorted(cands, key=lambda f: (
+        (f.get("ext") or "").lower() in ("m4a", "mp4"),
+        f.get("abr") or f.get("tbr") or 0,
+    ))[-1]
+
+    entry = {
+        "url": best["url"],
+        "mime": _audio_mime(best),
+        "headers": dict(best.get("http_headers") or {}),
+        "ts": now,
+    }
+    with AUDIO_CACHE_LOCK:
+        AUDIO_CACHE[key] = entry
+    return entry
+
+
+@app.route("/api/audio")
+def api_audio():
+    """Stream one audio track so the page can play it before downloading.
+
+    The media URL cannot be handed to the browser directly (it is bound to the
+    server's IP and sends no CORS headers), so the bytes are proxied. Range
+    requests are passed straight through, which is what lets the player seek.
+    """
+    url = (request.args.get("url") or "").strip()
+    alang = (request.args.get("alang") or "").strip()
+    if not url:
+        return jsonify({"error": "No URL provided."}), 400
+    if alang and not re.fullmatch(r"[A-Za-z0-9_\-]{1,20}", alang):
+        return jsonify({"error": "Invalid audio language."}), 400
+
+    try:
+        stream = resolve_audio_stream(url, alang or None)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": "Couldn't open that track: " + str(e).splitlines()[-1][:160]}), 502
+
+    if not is_safe_public_url(stream["url"]):
+        return jsonify({"error": "Refusing to proxy that stream."}), 400
+
+    headers = dict(stream["headers"])
+    headers.setdefault("User-Agent", "Mozilla/5.0")
+    rng = request.headers.get("Range")
+    if rng:
+        headers["Range"] = rng
+
+    try:
+        upstream = urllib.request.urlopen(
+            urllib.request.Request(stream["url"], headers=headers), timeout=20)
+    except Exception as e:  # noqa: BLE001
+        with AUDIO_CACHE_LOCK:                     # URL may have expired — force a refresh
+            AUDIO_CACHE.pop((url, alang or ""), None)
+        return jsonify({"error": "Audio stream unavailable: " + str(e)[:160]}), 502
+
+    out = {"Accept-Ranges": "bytes", "Cache-Control": "no-store"}
+    for h in ("Content-Length", "Content-Range"):
+        v = upstream.headers.get(h)
+        if v:
+            out[h] = v
+
+    def pump():
+        try:
+            while True:
+                chunk = upstream.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            upstream.close()
+
+    return Response(pump(), status=upstream.status, mimetype=stream["mime"], headers=out)
 
 
 @app.route("/api/transcript")
@@ -664,23 +912,41 @@ def make_hooks(job_id):
     return progress_hook, pp_hook
 
 
-def build_download_opts(sel, outtmpl, job_id=None):
-    opts = base_ydl_opts()
+def build_download_opts(sel, outtmpl, job_id=None, alang=None):
+    opts = base_ydl_opts(all_audio=bool(alang))
     opts["outtmpl"] = outtmpl
     if job_id:
         progress_hook, pp_hook = make_hooks(job_id)
         opts["progress_hooks"] = [progress_hook]
         opts["postprocessor_hooks"] = [pp_hook]
 
+    # On multi-language videos, pin the audio stream to the chosen track. Every
+    # selector keeps an unfiltered fallback last, so a language that turns out to
+    # be unavailable degrades to the default audio instead of failing the job.
+    lang = "[language=%s]" % alang if alang else ""
+
+    def chain(*parts):
+        """Join format alternatives, dropping the empties and any duplicate that
+        an absent language filter would otherwise produce."""
+        seen, out = set(), []
+        for part in parts:
+            if part and part not in seen:
+                seen.add(part)
+                out.append(part)
+        return "/".join(out)
+
     if sel == "mp3":
-        opts["format"] = "bestaudio/best"
+        opts["format"] = chain("bestaudio" + lang, "bestaudio", "best")
         opts["postprocessors"] = [{
             "key": "FFmpegExtractAudio",
             "preferredcodec": "mp3",
             "preferredquality": "192",
         }]
     elif sel == "m4a":
-        opts["format"] = "bestaudio[ext=m4a]/bestaudio/best"
+        opts["format"] = chain(
+            "bestaudio%s[ext=m4a]" % lang, "bestaudio" + lang,
+            "bestaudio[ext=m4a]", "bestaudio", "best",
+        )
         opts["postprocessors"] = [{
             "key": "FFmpegExtractAudio",
             "preferredcodec": "m4a",
@@ -688,7 +954,10 @@ def build_download_opts(sel, outtmpl, job_id=None):
     else:
         # sel is an explicit yt-dlp format_id. Merge it with the best audio;
         # fall back to the format alone if it is already progressive (has audio).
-        opts["format"] = "%s+bestaudio[ext=m4a]/%s+bestaudio/%s" % (sel, sel, sel)
+        opts["format"] = chain(
+            "%s+bestaudio%s[ext=m4a]" % (sel, lang), "%s+bestaudio%s" % (sel, lang),
+            "%s+bestaudio[ext=m4a]" % sel, "%s+bestaudio" % sel, sel,
+        )
         opts["merge_output_format"] = "mp4"
     return opts
 
@@ -750,13 +1019,13 @@ def maybe_transcode_h264(job_id, src):
     return None
 
 
-def run_job(job_id, url, sel, start=None, end=None):
+def run_job(job_id, url, sel, start=None, end=None, alang=None):
     """Background worker: download + merge (+ optional trim), updating JOBS."""
     tmpdir = tempfile.mkdtemp(prefix="dl_")
     JOBS[job_id]["tmpdir"] = tmpdir
     outtmpl = os.path.join(tmpdir, "%(title).80s.%(ext)s")
     try:
-        with yt_dlp.YoutubeDL(build_download_opts(sel, outtmpl, job_id)) as ydl:
+        with yt_dlp.YoutubeDL(build_download_opts(sel, outtmpl, job_id, alang)) as ydl:
             ydl.download([url])
         files = [
             f for f in glob.glob(os.path.join(tmpdir, "*"))
@@ -799,6 +1068,12 @@ def api_start():
     if not re.fullmatch(r"[A-Za-z0-9_.+\-]{1,40}", sel):
         return jsonify({"error": "Invalid format selector."}), 400
 
+    # Optional audio-track language (multi-language / dubbed audio), e.g. "es",
+    # "pt-BR" or YouTube's descriptive-audio codes like "en-desc".
+    alang = (request.args.get("alang") or "").strip()
+    if alang and not re.fullmatch(r"[A-Za-z0-9_\-]{1,20}", alang):
+        return jsonify({"error": "Invalid audio language."}), 400
+
     # Optional trim/cut range.
     start = end = None
     raw_start = request.args.get("start")
@@ -816,7 +1091,9 @@ def api_start():
             "status": "starting", "percent": 0, "phase": "",
             "speed": 0, "eta": None, "downloaded": 0, "total": 0,
         }
-    threading.Thread(target=run_job, args=(job_id, url, sel, start, end), daemon=True).start()
+    threading.Thread(
+        target=run_job, args=(job_id, url, sel, start, end, alang or None), daemon=True
+    ).start()
     return jsonify({"job_id": job_id})
 
 

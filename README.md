@@ -9,6 +9,7 @@ Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp) + [ffmpeg](https://ffmpeg.
 - **Up to 4K (2160p) downloads** — correct quality detection for any aspect ratio (landscape, ultrawide, vertical/Shorts) by reading the platform's own quality label, with the exact stream merged to MP4.
 - **Live progress** — real-time %, speed and ETA streamed from the server, plus a merge/convert stage.
 - **Trim / cut** — a dual-handle timeline (drag both ends) or HH:MM:SS fields to download only part of a video; works for audio extraction too.
+- **Multi-language audio** — when a video carries alternate audio tracks (YouTube's original + auto-dubbed languages), pick which one to download, and play it inline first to check it's the right one. Works for merged video and for MP3/M4A extraction.
 - **Audio extraction** — MP3 (192 kbps) and M4A.
 - **Thumbnails** — download the HD cover in every available resolution.
 - **A/B-test thumbnails** — surface a YouTube creator's tested thumbnail variants (Option 1/2/3).
